@@ -19,13 +19,13 @@ Pour reprendre le projet : [guide de reprise](./docs/GUIDE-REPRISE.md).
 | | |
 |---|---|
 | Langage | TypeScript |
-| Framework | Next.js 15 (App Router) |
+| Framework | Next.js 16 (App Router) |
 | UI | React 19, Tailwind CSS v3 |
 | Backend | Supabase (PostgreSQL, Auth, RLS) |
 
 ## Prérequis
 
-- Node.js ≥ 18.18 (recommandé : 22 LTS)
+- Node.js ≥ 20.9 (recommandé : 22 LTS)
 - npm
 - Un projet Supabase avec le schéma appliqué
 
