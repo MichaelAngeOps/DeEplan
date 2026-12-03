@@ -19,6 +19,16 @@ const CHIP: Record<StatutAffiche, string> = {
   a_confirmer: "bg-warning/15 text-warning",
 };
 
+/**
+ * Sur téléphone (< md), le responsable fait du suivi : la grille se consulte,
+ * l'assignation se fait sur ordinateur (décision du 2026-11-08, M2). Lu au
+ * moment du clic : aucun écart entre le rendu serveur et le navigateur.
+ */
+const PLANIFICATION_MIN = "(min-width: 768px)";
+function planificationPossible(): boolean {
+  return window.matchMedia(PLANIFICATION_MIN).matches;
+}
+
 export interface CelluleCliquee {
   posteId: string;
   posteNom: string;
@@ -77,7 +87,7 @@ export function PlanningGrid({
       <table className="w-max border-collapse">
         <thead>
           <tr>
-            <th className="sticky left-0 z-20 min-w-[180px] border-b border-hairline bg-canvas px-3.5 py-2.5 text-left text-[12px] font-semibold text-ink-48">
+            <th className="sticky left-0 z-20 min-w-[112px] border-b border-hairline bg-canvas md:min-w-[180px] px-3.5 py-2.5 text-left text-[12px] font-semibold text-ink-48">
               Poste
             </th>
             {jours.map((j) => (
@@ -129,24 +139,25 @@ function SectionRows({
       <tr>
         <td
           colSpan={nbCols}
-          className="sticky left-0 border-y border-hairline bg-parchment px-3.5 py-2 text-[12.5px] font-semibold text-ink"
+          className="border-y border-hairline bg-parchment px-3.5 py-2 text-[12.5px] font-semibold text-ink"
         >
-          {section.nom}
+          {/* La cellule couvre toute la ligne : c'est le nom qui reste visible au défilement. */}
+          <span className="sticky left-3.5 inline-block">{section.nom}</span>
         </td>
       </tr>
       {section.postes.length === 0 && (
         <tr>
           <td
             colSpan={nbCols}
-            className="sticky left-0 border-b border-hairline bg-canvas px-3.5 py-2 pl-6 text-fine text-ink-48"
+            className="border-b border-hairline bg-canvas px-3.5 py-2 pl-6 text-fine text-ink-48"
           >
-            Aucun poste.
+            <span className="sticky left-6 inline-block">Aucun poste.</span>
           </td>
         </tr>
       )}
       {section.postes.map((poste) => (
         <tr key={poste.id}>
-          <td className="sticky left-0 z-10 border-b border-hairline bg-canvas px-3.5 py-2 pl-6 text-[13px] text-ink">
+          <td className="sticky left-0 z-10 border-b border-hairline bg-canvas px-3 py-2 pl-4 text-[12.5px] text-ink md:px-3.5 md:pl-6 md:text-[13px]">
             {poste.nom}
           </td>
           {jours.map((j) => {
@@ -162,6 +173,7 @@ function SectionRows({
                 <button
                   type="button"
                   onClick={() =>
+                    planificationPossible() &&
                     onCellClick({
                       posteId: poste.id,
                       posteNom: poste.nom,
@@ -174,7 +186,7 @@ function SectionRows({
                   aria-label={`${poste.nom}, ${j.jour} — ${
                     shift ? (shift.starNom ?? "assigné") : "libre"
                   }`}
-                  className="flex h-9 w-full items-center justify-center px-1 transition-colors hover:bg-accent/5"
+                  className="flex h-9 w-full cursor-default items-center justify-center px-1 transition-colors md:cursor-pointer md:hover:bg-accent/5"
                 >
                   {shift && (
                     <span

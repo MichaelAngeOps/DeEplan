@@ -1,7 +1,7 @@
 # Guide de reprise de DeEplan
 
 Ce guide permet à un autre développeur de comprendre, faire tourner, modifier, déployer et
-reconstruire DeEplan. État décrit : **6 novembre 2026**.
+reconstruire DeEplan. État décrit : **3 décembre 2026**.
 
 Autres références : [`README.md`](../README.md), [`SCHEMA.md`](./SCHEMA.md) pour la base,
 [`supabase/migrations/README.md`](../supabase/migrations/README.md) pour l'historique des
@@ -179,19 +179,17 @@ liste vide.
 
 ## 11. État et prochains travaux
 
-**Échéance : Next.js 15 ne reçoit plus de correctifs de sécurité après le 31 janvier 2027.** La
-migration vers Next 16 est préparée sur la branche `lot-f4-next16`. Son déploiement reste à faire,
-après essais des parcours non encore couverts.
+**Fait depuis le 6 novembre 2026 :** règles métier (fuseau `America/Toronto`, filtrage strict
+imposé par la base, statuts automatiques avec `pg_cron`, notifications du responsable), charge
+(lectures complètes au-delà de 1 000 lignes, index, push en parallèle), écrans de chargement,
+**Next.js 16.4.6 en production** (React 19.3, `src/proxy.ts` remplace `src/middleware.ts`), suivi du
+responsable sur téléphone (barre d'onglets, menu, planning en consultation seule sous 768 px).
 
 À faire, dans l'ordre envisagé :
 
-1. **Règles métier :** passage automatique des statuts de shift (`de_service`, `a_confirmer`),
-   notifications du responsable, usage de `America/Toronto`. `aujourdhuiISO` suit encore le fuseau
-   du serveur.
-2. **Charge :** pagination de la grille et de l'annuaire, envoi des push par lots, index.
-3. **Conformité et mobile :** suppression de compte, politique de confidentialité, suivi du
-   responsable sur téléphone.
-4. **Publication :** app de bureau (écran hors connexion, mises à jour, signature), puis Android et
+1. **Conformité :** suppression de compte, export de ses données, politique de confidentialité
+   (Loi 25).
+2. **Publication :** app de bureau (écran hors connexion, mises à jour, signature), puis Android et
    iOS avec Capacitor.
 
 À traiter avant le lancement commercial :

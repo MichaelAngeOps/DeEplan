@@ -38,3 +38,31 @@ export const STAR_NAV: NavEntry[] = [
   { href: "/star/formulaires", label: "Formulaires", shortLabel: "Formulaires", icon: ClipboardList },
   { href: "/star/notifications", label: "Notifications", shortLabel: "Notifs", icon: Bell },
 ];
+
+/** Onglets de la barre basse du responsable sur téléphone (suivi). */
+export const RESPONSABLE_ONGLETS = [
+  "/responsable/dashboard",
+  "/responsable/planning",
+  "/responsable/stars",
+  "/responsable/notifications",
+];
+
+/** Entrées du responsable absentes de la barre basse : dans le menu mobile. */
+export const RESPONSABLE_MENU = RESPONSABLE_NAV.map((e) => e.href).filter(
+  (href) => !RESPONSABLE_ONGLETS.includes(href),
+);
+
+export type Espace = "responsable" | "star";
+
+export const NAV_PAR_ESPACE: Record<Espace, NavEntry[]> = {
+  responsable: RESPONSABLE_NAV,
+  star: STAR_NAV,
+};
+
+/** Titre de la page courante pour l'en-tête mobile (entrée la plus précise). */
+export function titrePage(pathname: string, espace: Espace): string {
+  const entree = NAV_PAR_ESPACE[espace]
+    .filter((e) => pathname === e.href || pathname.startsWith(e.href + "/"))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  return entree?.label ?? "DeEplan";
+}

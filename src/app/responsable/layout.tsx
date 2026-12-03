@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
 import { ResponsableShell } from "@/components/layout";
-import { ProfilFooter } from "@/components/layout/ProfilFooter";
 import { RealtimeNotifications } from "@/components/notifications/RealtimeNotifications";
 import { getAcces, getUser, getUtilisateur, routePardefaut } from "@/lib/auth";
 import { getNbNotificationsNonLues } from "@/lib/data/notifications";
+import { getNbComptesEnAttente } from "@/lib/data/validations";
 
 export default async function ResponsableLayout({
   children,
@@ -18,21 +18,21 @@ export default async function ResponsableLayout({
   const nom = u ? `${u.prenom} ${u.nom}`.trim() : "Responsable";
   const cumuleStar = acces.star?.statut === "valide";
   const user = await getUser();
-  const nbNonLues = user ? await getNbNotificationsNonLues(user.id, "responsable") : 0;
+  const [nbNonLues, nbEnAttente] = await Promise.all([
+    user ? getNbNotificationsNonLues(user.id, "responsable") : 0,
+    acces.departementId ? getNbComptesEnAttente(acces.departementId) : 0,
+  ]);
 
   return (
     <ResponsableShell
       user={{ name: nom, role: "Responsable" }}
-      sidebarFooter={
-        <ProfilFooter
-          autreEspace={
-            cumuleStar
-              ? { href: "/star/calendrier", label: "Passer à l'espace Star" }
-              : undefined
-          }
-        />
-      }
+      profil={{
+        autreEspace: cumuleStar
+          ? { href: "/star/calendrier", label: "Passer à l'espace Star" }
+          : undefined,
+      }}
       badges={{ "/responsable/notifications": nbNonLues }}
+      badgesMenu={{ "/responsable/validations": nbEnAttente }}
     >
       {user && <RealtimeNotifications userId={user.id} />}
       {children}

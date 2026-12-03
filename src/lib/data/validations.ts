@@ -1,5 +1,6 @@
 // Serveur uniquement (dépend de @/lib/supabase/server).
 import { cache } from "react";
+import { journaliserErreur } from "@/lib/journal";
 import { createClient } from "@/lib/supabase/server";
 
 export interface CompteEnAttente {
@@ -39,5 +40,23 @@ export const getComptesEnAttente = cache(
         dateInscription: u.date_creation,
       }))
       .sort((a, b) => a.dateInscription.localeCompare(b.dateInscription));
+  },
+);
+
+/** Nombre de demandes en attente (pastille du menu mobile). 0 en cas d'échec. */
+export const getNbComptesEnAttente = cache(
+  async (departementId: string): Promise<number> => {
+    const supabase = await createClient();
+    const { count, error } = await supabase
+      .from("demandes_departement")
+      .select("*", { count: "exact", head: true })
+      .eq("departement_id", departementId)
+      .eq("statut", "en_attente");
+    if (error) {
+      // Pastille seulement : la page des comptes en attente affiche sa propre erreur.
+      journaliserErreur("responsable/nb-comptes-en-attente", error);
+      return 0;
+    }
+    return count ?? 0;
   },
 );
