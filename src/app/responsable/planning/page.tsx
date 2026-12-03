@@ -5,11 +5,12 @@ import { PlanningMonthNav } from "@/components/planning/PlanningMonthNav";
 import { journaliserErreur } from "@/lib/journal";
 import { getAcces } from "@/lib/auth";
 import { getPlanningMois } from "@/lib/data/planning";
-import { iso, moisDecale } from "@/lib/dates";
+import { iso, moisCourant, moisDecale } from "@/lib/dates";
 
 export const metadata = { title: "Planification — DeEplan" };
 
 const LEGENDE = [
+  { dotClassName: "bg-ink-48", label: "Planifié" },
   { dotClassName: "bg-accent", label: "De service" },
   { dotClassName: "bg-success", label: "A servi" },
   { dotClassName: "bg-danger", label: "N'a pas servi" },
@@ -24,8 +25,7 @@ function parseMois(v: string | undefined): { annee: number; mois: number } {
     if (mois >= 1 && mois <= 12 && annee >= 2000 && annee <= 2100)
       return { annee, mois };
   }
-  const now = new Date();
-  return { annee: now.getFullYear(), mois: now.getMonth() + 1 };
+  return moisCourant();
 }
 
 export default async function PlanningPage({

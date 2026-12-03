@@ -81,6 +81,10 @@ Index `(star_id, date)` — non unique. Index **unique `(poste_id, date)`**
 (`plannings_poste_id_date_key`, migration `20260828052524`, Lot 4b) : 1 star max
 par poste et par jour → #2 résolu.
 
+Déclencheur `trg_plannings_verifier_candidat` (R2, migration `20261107051150`) : à l'attribution (star, poste ou date), le star doit être dans la section du poste, validé et `disponible` ce jour-là. S'exécute après la RLS. Les changements de statut et d'horaires ne sont pas concernés.
+
+Tâche `pg_cron` `deeplan-shifts-a-confirmer` (R3, migration `20261107052231`, minute 5 de chaque heure) : `shifts_marquer_a_confirmer()` passe à `a_confirmer` les shifts `de_service` dont le jour est terminé à Ottawa. Un shift à venir reste `de_service` en base et s'affiche « Planifié ».
+
 ### `annonces`
 `id` PK · `departement_id` → departements · `responsable_id` → utilisateurs · `titre` · `contenu` · `date_publication` timestamptz.
 
@@ -103,6 +107,8 @@ RLS : écriture par le responsable uniquement tant que le formulaire est en brou
 Trigger `formulaire_reponses_valider` : question connue, obligatoires présentes, valeur conforme au type, dates posées par le trigger.
 RLS : le star lit toujours sa réponse, et l'écrit seulement si le formulaire est publié et qu'il est dans le département ; le responsable du département lit sans modifier ; aucune suppression directe.
 
+Déclencheur sur `disponibilites` : `trg_disponibilites_notifier_conflit` (R4, migration `20261107054045`) crée une notification `conflit_dispo` pour le responsable au passage à `indisponible` un jour de shift à venir.
+
 ### `push_subscriptions` (Lot A7d — migration `20260829233412`)
 `id` PK · `user_id` → utilisateurs (CASCADE) · `type` CHECK `('web','fcm','apns')`
 default `web` · `endpoint` · `p256dh` / `auth` (web uniquement) · `date_creation`.
@@ -110,6 +116,13 @@ default `web` · `endpoint` · `p256dh` / `auth` (web uniquement) · `date_creat
 Lecture serveur (envoi de push) via la fonction SECURITY DEFINER
 `push_subscriptions_pour(user)` (soi-même ou responsable d'un dept du star).
 `type` prépare l'ajout de FCM (Android) / APNs (iOS) sans refonte.
+
+## Index (Lot Charge C3 — migration `20261107212557`)
+
+Chaque clé étrangère a un index (contrôlé par `tests/base/schema.test.ts`), et aucun index n'en double un autre.
+Ajoutés : `star_sections(section_id)`, `demandes_departement(departement_id)`, `departements(responsable_id)`,
+`plannings(cree_par)`, `annonces(responsable_id)`. Retirés : `plannings_poste_id_date_idx` et
+`disponibilites_star_id_date_idx`, doublons des index uniques `(poste_id, date)` et `(star_id, date)`.
 
 ## Fonctions RLS (SECURITY DEFINER, STABLE)
 

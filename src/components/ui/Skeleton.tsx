@@ -9,7 +9,7 @@ export function Skeleton({ className }: SkeletonProps) {
   return (
     <span
       aria-hidden
-      className={cn("block animate-pulse rounded-sm bg-parchment", className)}
+      className={cn("block animate-pulse rounded-sm bg-hairline", className)}
     />
   );
 }

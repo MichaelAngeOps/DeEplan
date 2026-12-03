@@ -4,17 +4,16 @@ import { ChevronLeft } from "lucide-react";
 import { Avatar, Card, StatusBadge } from "@/components/ui";
 import { FicheStarActions } from "@/components/annuaire/FicheStarActions";
 import { FormulairesFicheStar } from "@/components/formulaires/FormulairesFicheStar";
+import { formatJour } from "@/lib/dates";
 import { journaliserErreur } from "@/lib/journal";
 import { getAcces } from "@/lib/auth";
 import { getFicheStar } from "@/lib/data/annuaire";
+import { getShiftsAVenirDuStar, type ShiftAVenir } from "@/lib/data/dashboard";
 import { getFormulairesDuStar, type FormulaireDuStar } from "@/lib/data/formulaires";
+import { statutAffiche } from "@/lib/planning-shared";
 
 function dateFr(iso: string): string {
-  return new Date(iso).toLocaleDateString("fr-FR", {
-    weekday: "short",
-    day: "2-digit",
-    month: "2-digit",
-  });
+  return formatJour(iso, { weekday: "short", day: "2-digit", month: "2-digit" });
 }
 
 export default async function FicheStarPage({
@@ -39,6 +38,14 @@ export default async function FicheStarPage({
     // Message affiché dans la carte.
   }
 
+  let shiftsAVenir: ShiftAVenir[] | null = null;
+  try {
+    shiftsAVenir = await getShiftsAVenirDuStar(acces.departementId, id);
+  } catch (e) {
+    journaliserErreur("responsable/stars/[id]", e);
+    // Avertissement affiché dans la fenêtre de retrait.
+  }
+
   return (
     <>
       <Link
@@ -61,7 +68,10 @@ export default async function FicheStarPage({
             {fiche.statut === "valide" ? "Actif dans ce département" : "Retiré de ce département"}
           </p>
         </div>
-        <FicheStarActions starId={fiche.id} actif={fiche.statut === "valide"} />
+        <FicheStarActions
+          starId={fiche.id}
+          actif={fiche.statut === "valide"}
+          shiftsAVenir={shiftsAVenir} />
       </div>
 
       <div className="mt-7 grid gap-5 md:grid-cols-2">
@@ -122,7 +132,7 @@ export default async function FicheStarPage({
                 <span className="text-ink">
                   {dateFr(s.date)} · {s.posteNom}
                 </span>
-                <StatusBadge statut={s.statut} />
+                <StatusBadge statut={statutAffiche(s.statut, s.date)} />
               </div>
             ))
           )}

@@ -33,6 +33,10 @@ Ne jamais appliquer `schema-complet.sql` sur une base existante.
 | 20260829233412 | push_subscriptions_et_realtime_notifications | table `push_subscriptions` (type web/fcm/apns) + RPC de lecture (SECURITY DEFINER) + `notifications` ajoutée à la publication Realtime (Lot A7d) |
 | 20261106041019 | formulaires_et_lien_notifications | **A9a** — tables `formulaires`, `formulaire_questions`, `formulaire_reponses`, triggers de garde et de validation, RLS, colonne `notifications.lien` |
 | 20261106064650 | formulaires_suppression_si_ferme | **A10** — suppression d'un formulaire brouillon ou fermé (réponses en cascade), trigger retirant les notifications liées |
+| 20261107051150 | plannings_filtrage_strict | **R2** — déclencheur : un shift n'est attribué qu'à un star de la section, validé et disponible ce jour-là |
+| 20261107052231 | shifts_a_confirmer_automatique | **R3** — fonction `shifts_marquer_a_confirmer`, tâche `pg_cron` horaire `deeplan-shifts-a-confirmer` |
+| 20261107054045 | notifier_responsable_conflit_dispo | **R4** — déclencheur : notifie le responsable quand un star devient indisponible un jour où il a un shift à venir |
+| 20261107212557 | index_cles_etrangeres | **C3** — 5 index de clés étrangères (`star_sections.section_id`, `demandes_departement.departement_id`, `departements.responsable_id`, `plannings.cree_par`, `annonces.responsable_id`) ; retrait de 2 doublons d'index uniques |
 
 Régénérer les types après toute migration :
 `npx supabase gen types typescript --project-id wjsvygzatbguwzzzvopv > src/types/supabase.ts`
