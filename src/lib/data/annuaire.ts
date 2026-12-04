@@ -77,7 +77,7 @@ export const getAnnuaire = cache(
     }
     const dimanchesParStar = new Map<string, number>();
     for (const p of plannings) {
-      if (!estDimanche(p.date)) continue;
+      if (!p.star_id || !estDimanche(p.date)) continue;
       dimanchesParStar.set(p.star_id, (dimanchesParStar.get(p.star_id) ?? 0) + 1);
     }
 

@@ -26,7 +26,7 @@ describe("filtrerParEspace", () => {
 
   it("exclut ces types de l'espace star", () => {
     expect(filtrerParEspace(requete(), "star").appels).toEqual([
-      ["not", "type", "in", "(conflit_dispo)"],
+      ["not", "type", "in", "(conflit_dispo,compte_supprime)"],
     ]);
   });
 });

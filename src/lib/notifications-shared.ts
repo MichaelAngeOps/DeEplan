@@ -3,7 +3,7 @@
 export type EspaceNotifications = "star" | "responsable";
 
 /** Types de notifications destinés à l'espace Responsable. Tous les autres vont à l'espace Star. */
-export const TYPES_RESPONSABLE = ["conflit_dispo"] as const;
+export const TYPES_RESPONSABLE = ["conflit_dispo", "compte_supprime"] as const;
 
 interface RequeteFiltrable<T> {
   in(colonne: "type", valeurs: readonly string[]): T;

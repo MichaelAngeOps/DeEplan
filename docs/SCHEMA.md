@@ -68,7 +68,7 @@ Le **département d'un star** se déduit : `star_sections → sections → depar
 | Colonne | Type | Notes |
 |---|---|---|
 | `id` | uuid PK | |
-| `star_id` | uuid → utilisateurs | |
+| `star_id` | uuid → utilisateurs (CASCADE), **nullable** (M3, migration `20261203224338`) | vide seulement pour un shift passé d'un compte supprimé (anonymisé) |
 | `poste_id` | uuid → postes | |
 | `date` | date | |
 | `heure_debut`, `heure_fin` | time **nullable** (migration `20260828052524`, Lot 4b) | horaires optionnels, saisis à l'assignation |
@@ -81,7 +81,9 @@ Index `(star_id, date)` — non unique. Index **unique `(poste_id, date)`**
 (`plannings_poste_id_date_key`, migration `20260828052524`, Lot 4b) : 1 star max
 par poste et par jour → #2 résolu.
 
-Déclencheur `trg_plannings_verifier_candidat` (R2, migration `20261107051150`) : à l'attribution (star, poste ou date), le star doit être dans la section du poste, validé et `disponible` ce jour-là. S'exécute après la RLS. Les changements de statut et d'horaires ne sont pas concernés.
+Déclencheur `trg_plannings_verifier_candidat` (R2, migration `20261107051150`) : à l'attribution (star, poste ou date), le star doit être dans la section du poste, validé et `disponible` ce jour-là. S'exécute après la RLS. Les changements de statut et d'horaires ne sont pas concernés. Depuis M3 (`20261203224338`) : un `star_id` vide n'est admis que pour vider un shift **passé** qui avait un star ; jamais à la création ni pour un shift à venir.
+
+**Suppression de son compte** (M3, migration `20261203224338`) : `supprimer_mon_compte()` (SECURITY DEFINER, `authenticated` seulement, agit sur `auth.uid()`). Refus si le compte possède un département (indice `compte_responsable`). Sinon, en une transaction : notification `compte_supprime` à chaque responsable concerné (dates et postes à venir, sans le nom), `star_id` vidé sur les shifts passés, puis suppression dans `auth.users` ; le reste part en cascade (profil, rôles, disponibilités, sections, demandes, notifications, push, réponses aux formulaires, shifts à venir). Une suppression faite hors de cette fonction (administrateur) efface tout, shifts passés compris.
 
 Tâche `pg_cron` `deeplan-shifts-a-confirmer` (R3, migration `20261107052231`, minute 5 de chaque heure) : `shifts_marquer_a_confirmer()` passe à `a_confirmer` les shifts `de_service` dont le jour est terminé à Ottawa. Un shift à venir reste `de_service` en base et s'affiche « Planifié ».
 

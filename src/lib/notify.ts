@@ -16,7 +16,8 @@ export type TypeNotification =
   | "annonce"
   | "departement_cree"
   | "formulaire"
-  | "conflit_dispo";
+  | "conflit_dispo"
+  | "compte_supprime";
 
 // --------------------------------------------------------------------------
 // Web push (best-effort, aucun échec ne remonte ; envoyé après la réponse)

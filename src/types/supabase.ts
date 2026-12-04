@@ -285,7 +285,7 @@ export type Database = {
           heure_fin: string | null;
           id: string;
           poste_id: string;
-          star_id: string;
+          star_id: string | null;
           statut: string;
         };
         Insert: {
@@ -309,7 +309,7 @@ export type Database = {
           heure_fin?: string | null;
           id?: string;
           poste_id?: string;
-          star_id?: string;
+          star_id?: string | null;
           statut?: string;
         };
         Relationships: [
@@ -537,6 +537,7 @@ export type Database = {
       is_responsable_of: { Args: { dept_id: string }; Returns: boolean };
       is_star_in_departement: { Args: { dept_id: string }; Returns: boolean };
       star_a_repondu: { Args: { p_formulaire: string }; Returns: boolean };
+      supprimer_mon_compte: { Args: Record<never, never>; Returns: undefined };
       star_peut_repondre: { Args: { p_formulaire: string }; Returns: boolean };
       stars_planifies_le: {
         Args: { p_stars: string[]; p_date: string; p_exclure_poste: string | null };

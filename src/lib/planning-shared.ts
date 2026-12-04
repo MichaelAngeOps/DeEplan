@@ -5,8 +5,9 @@ import type { SectionAvecPostes } from "@/types/domain";
 
 export interface ShiftCase {
   id: string;
-  starId: string;
-  /** `null` si le star n'est plus lisible (retiré de la section). */
+  /** `null` : shift passé d'un compte supprimé, conservé de façon anonyme (M3). */
+  starId: string | null;
+  /** `null` si le star n'est plus lisible (retiré de la section) ou si le compte est supprimé. */
   starNom: string | null;
   statut: StatutShift;
   heureDebut: string | null;

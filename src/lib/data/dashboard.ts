@@ -81,6 +81,7 @@ export const getConflitsDispo = cache(
           "id, date, star_id, utilisateurs!plannings_star_id_fkey ( prenom, nom ), postes!inner ( nom, sections!inner ( departement_id ) )",
         )
         .gte("date", today)
+        .not("star_id", "is", null)
         .eq("postes.sections.departement_id", departementId)
         .order("id")
         .range(de, a),
@@ -88,7 +89,7 @@ export const getConflitsDispo = cache(
 
     if (plannings.length === 0) return [];
 
-    const starIds = [...new Set(plannings.map((p) => p.star_id))];
+    const starIds = [...new Set(plannings.flatMap((p) => (p.star_id ? [p.star_id] : [])))];
 
     const indispo = await lireTout((de, a) =>
       supabase
@@ -174,6 +175,7 @@ async function lireShiftsAVenir(departementId: string, starId?: string) {
         "id, date, star_id, utilisateurs!plannings_star_id_fkey ( prenom, nom ), postes!inner ( nom, section_id, sections!inner ( departement_id ) )",
       )
       .gte("date", aujourdhuiISO())
+      .not("star_id", "is", null)
       .eq("postes.sections.departement_id", departementId);
     return (starId ? requete.eq("star_id", starId) : requete)
       .order("date", { ascending: true })
@@ -183,7 +185,9 @@ async function lireShiftsAVenir(departementId: string, starId?: string) {
     throw new Error("Chargement des shifts à venir impossible.");
   });
 
-  return lignes.map((r) => {
+  // Les shifts à venir ont toujours un star (seul le passé est anonymisé, cf. M3).
+  return lignes.flatMap((r) => {
+    if (!r.star_id) return [];
     const u = r.utilisateurs as { prenom: string; nom: string } | null;
     const po = r.postes as unknown as { nom: string; section_id: string };
     return {

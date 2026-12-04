@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthShell } from "@/components/layout";
 import { GoogleButton } from "@/components/auth/GoogleButton";
-import { Button, Field, Input, Spinner } from "@/components/ui";
+import { Banner, Button, Field, Input, Spinner } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 
 function LoginForm() {
   const router = useRouter();
-  const suite = useSearchParams().get("suite");
+  const params = useSearchParams();
+  const suite = params.get("suite");
+  const compteSupprime = params.get("compte") === "supprime";
 
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
@@ -93,6 +95,11 @@ function LoginForm() {
 
   return (
     <AuthShell heading="Connexion" subheading="Accédez à votre espace Responsable ou Star.">
+      {compteSupprime && (
+        <Banner tone="info" className="mb-4">
+          Votre compte a été supprimé.
+        </Banner>
+      )}
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         <Field label="Email" htmlFor="email">
           <Input

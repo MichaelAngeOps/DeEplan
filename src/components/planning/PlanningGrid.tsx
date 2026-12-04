@@ -29,6 +29,12 @@ function planificationPossible(): boolean {
   return window.matchMedia(PLANIFICATION_MIN).matches;
 }
 
+/** Nom affiché d'un shift : star, star retiré de la section, ou compte supprimé (M3). */
+export function nomAffiche(shift: ShiftCase): string {
+  if (shift.starId === null) return "Compte supprimé";
+  return shift.starNom ?? "Star retiré";
+}
+
 export interface CelluleCliquee {
   posteId: string;
   posteNom: string;
@@ -184,14 +190,14 @@ function SectionRows({
                     })
                   }
                   aria-label={`${poste.nom}, ${j.jour} — ${
-                    shift ? (shift.starNom ?? "assigné") : "libre"
+                    shift ? nomAffiche(shift) : "libre"
                   }`}
                   className="flex h-9 w-full cursor-default items-center justify-center px-1 transition-colors md:cursor-pointer md:hover:bg-accent/5"
                 >
                   {shift && (
                     <span
                       title={
-                        (shift.starNom ?? "Star retiré") +
+                        nomAffiche(shift) +
                         (shift.heureDebut && shift.heureFin
                           ? ` · ${shift.heureDebut.slice(0, 5)}–${shift.heureFin.slice(0, 5)}`
                           : "") +

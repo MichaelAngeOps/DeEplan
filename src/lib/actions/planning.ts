@@ -189,7 +189,7 @@ export async function assignerShift(
     await notifier(starId, "shift_modifie", `Vos horaires du ${jj} (${q}) ont été modifiés.`);
   } else {
     await notifier(starId, "shift_assigne", `Un shift vous a été assigné : ${q} le ${jj}.`);
-    if (existant && existant.star_id !== starId) {
+    if (existant?.star_id && existant.star_id !== starId) {
       await notifier(
         existant.star_id,
         "shift_retire",
@@ -253,11 +253,14 @@ export async function retirerShift(shiftId: string): Promise<ActionResultat> {
   if (error) return { ok: false, erreur: "Retrait impossible." };
 
   const po = shift.postes as unknown as { nom: string };
-  await notifier(
-    shift.star_id,
-    "shift_retire",
-    `Votre shift du ${dateCourteFr(shift.date)} (${po.nom}) a été retiré.`,
-  );
+  // Shift passé anonymisé (compte supprimé) : personne à prévenir.
+  if (shift.star_id) {
+    await notifier(
+      shift.star_id,
+      "shift_retire",
+      `Votre shift du ${dateCourteFr(shift.date)} (${po.nom}) a été retiré.`,
+    );
+  }
 
   revalidatePath(PATH);
   return { ok: true };

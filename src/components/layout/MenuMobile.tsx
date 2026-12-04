@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeftRight, Building2, LogOut, X } from "lucide-react";
+import { ArrowLeftRight, Building2, LogOut, UserRound, X } from "lucide-react";
 import { Avatar } from "@/components/ui";
 import { deconnexion } from "@/lib/actions/auth";
 import { cn } from "@/lib/cn";
@@ -153,6 +153,14 @@ export function EnteteMobile({
                   Rejoindre un département
                 </Link>
               )}
+              <Link
+                href="/compte"
+                onClick={fermer}
+                className="flex items-center gap-3 rounded-sm px-2 py-3 text-[14px] text-ink"
+              >
+                <UserRound size={18} className="flex-none" />
+                Mon compte
+              </Link>
             </nav>
 
             <form action={deconnexion} className="border-t border-hairline pt-3">

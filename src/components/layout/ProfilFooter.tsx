@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeftRight, Building2, LogOut } from "lucide-react";
+import { ArrowLeftRight, Building2, LogOut, UserRound } from "lucide-react";
 import { deconnexion } from "@/lib/actions/auth";
 
 /**
@@ -34,6 +34,13 @@ export function ProfilFooter({
           Rejoindre un département
         </Link>
       )}
+      <Link
+        href="/compte"
+        className="flex items-center gap-2.5 text-on-dark-muted transition-colors hover:text-on-dark"
+      >
+        <UserRound size={14} />
+        Mon compte
+      </Link>
       <form action={deconnexion}>
         <button
           type="submit"

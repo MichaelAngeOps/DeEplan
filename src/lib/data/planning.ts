@@ -58,7 +58,7 @@ export const getPlanningMois = cache(
     // planifié (prompt §8). `plannings` × `disponibilites` sans FK commune →
     // jointure applicative sur `(star_id, date)`.
     if (shifts.length > 0) {
-      const starIds = [...new Set(shifts.map((r) => r.star_id))];
+      const starIds = [...new Set(shifts.flatMap((r) => (r.star_id ? [r.star_id] : [])))];
       const dates = [...new Set(shifts.map((r) => r.date))];
       const indispo = await lireTout((de, a) =>
         supabase

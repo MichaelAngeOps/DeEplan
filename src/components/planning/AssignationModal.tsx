@@ -10,7 +10,7 @@ import {
 } from "@/lib/actions/planning";
 import type { Candidat } from "@/lib/planning-shared";
 import { libelleMois } from "@/lib/dates";
-import type { CelluleCliquee } from "./PlanningGrid";
+import { nomAffiche, type CelluleCliquee } from "./PlanningGrid";
 
 function dateLisible(iso: string): string {
   const [a, m, j] = iso.split("-").map(Number);
@@ -120,7 +120,7 @@ export function AssignationModal({
             <Avatar name={cellule.shift.starNom ?? "?"} size="sm" />
             <div>
               <p className="text-caption-strong text-ink">
-                {cellule.shift.starNom ?? "Star retiré"}
+                {nomAffiche(cellule.shift)}
               </p>
               {cellule.shift.heureDebut && cellule.shift.heureFin && (
                 <p className="text-fine text-ink-48">
