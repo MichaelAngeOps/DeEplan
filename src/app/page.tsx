@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/Logo";
+import { CHEMIN_CONFIDENTIALITE } from "@/lib/confidentialite";
 
 export default function AccueilPage() {
   return (
@@ -32,6 +33,13 @@ export default function AccueilPage() {
             Créer un compte
           </Link>
         </div>
+
+        <Link
+          href={CHEMIN_CONFIDENTIALITE}
+          className="mt-8 inline-block text-fine text-ink-48 hover:text-ink"
+        >
+          Politique de confidentialité
+        </Link>
       </div>
     </main>
   );

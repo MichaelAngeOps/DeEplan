@@ -8,6 +8,7 @@ const PUBLIC_PREFIXES = [
   "/inscription",
   "/mot-de-passe-oublie",
   "/auth",
+  "/confidentialite",
 ];
 
 /** Chemins de bruit (sondes, monitoring) : ne pas solliciter l'auth Supabase. */

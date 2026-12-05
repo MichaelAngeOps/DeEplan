@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Briefcase, Star } from "lucide-react";
+import { MentionConfidentialite } from "@/components/auth/MentionConfidentialite";
 import { AuthShell } from "@/components/layout";
 import { Button, Field, Input, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -116,6 +117,7 @@ export function CompleterProfilClient({
           </p>
         )}
 
+        <MentionConfidentialite />
         <Button
           type="submit"
           fullWidth

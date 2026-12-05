@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { LogoMark } from "@/components/Logo";
+import { CHEMIN_CONFIDENTIALITE } from "@/lib/confidentialite";
 
 export interface AuthShellProps {
   /** Titre optionnel sous le logo. */
@@ -32,6 +34,12 @@ export function AuthShell({ heading, subheading, children }: AuthShellProps) {
         </div>
         {children}
       </div>
+      <Link
+        href={CHEMIN_CONFIDENTIALITE}
+        className="mt-5 text-fine text-ink-48 hover:text-ink"
+      >
+        Politique de confidentialité
+      </Link>
     </div>
   );
 }

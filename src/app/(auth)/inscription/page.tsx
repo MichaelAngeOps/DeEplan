@@ -7,6 +7,7 @@ import { Briefcase, ChevronLeft, Info, Star } from "lucide-react";
 import { AuthShell } from "@/components/layout";
 import { ChampMotDePasse } from "@/components/auth/ChampMotDePasse";
 import { GoogleButton } from "@/components/auth/GoogleButton";
+import { MentionConfidentialite } from "@/components/auth/MentionConfidentialite";
 import { VerifierEmail } from "@/components/auth/VerifierEmail";
 import { Button, Field, Input, Spinner, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -230,6 +231,7 @@ export default function InscriptionPage() {
           </p>
         )}
 
+        <MentionConfidentialite />
         <Button type="submit" fullWidth disabled={chargement}>
           {chargement ? "Création…" : "Créer mon compte"}
         </Button>
