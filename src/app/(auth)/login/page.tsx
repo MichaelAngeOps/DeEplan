@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthShell } from "@/components/layout";
 import { GoogleButton } from "@/components/auth/GoogleButton";
+import { VerifierEmail } from "@/components/auth/VerifierEmail";
 import { Banner, Button, Field, Input, Spinner } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 
@@ -13,11 +14,14 @@ function LoginForm() {
   const params = useSearchParams();
   const suite = params.get("suite");
   const compteSupprime = params.get("compte") === "supprime";
+  const lienInvalide = params.get("erreur") === "lien_invalide";
 
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState(false);
+  /** Compte dont l'e-mail n'est pas encore confirmé (S1). */
+  const [nonConfirme, setNonConfirme] = useState<string | null>(null);
 
   // `undefined` = vérification en cours ; `null` = non connecté ; string = email connecté.
   const [dejaConnecte, setDejaConnecte] = useState<string | null | undefined>(
@@ -52,6 +56,10 @@ function LoginForm() {
 
     if (error) {
       setChargement(false);
+      if (error.code === "email_not_confirmed") {
+        setNonConfirme(email.trim());
+        return;
+      }
       setErreur(
         error.message === "Invalid login credentials"
           ? "Email ou mot de passe incorrect."
@@ -64,6 +72,8 @@ function LoginForm() {
     router.replace(dest);
     router.refresh();
   }
+
+  if (nonConfirme) return <VerifierEmail email={nonConfirme} />;
 
   if (dejaConnecte === undefined) {
     return (
@@ -98,6 +108,12 @@ function LoginForm() {
       {compteSupprime && (
         <Banner tone="info" className="mb-4">
           Votre compte a été supprimé.
+        </Banner>
+      )}
+      {lienInvalide && (
+        <Banner tone="warning" className="mb-4">
+          Ce lien n&apos;est plus valide ou a déjà servi. Connectez-vous, ou refaites la
+          demande.
         </Banner>
       )}
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>

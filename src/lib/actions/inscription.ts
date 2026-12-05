@@ -1,17 +1,15 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
+import { creerProfil } from "@/lib/inscription-serveur";
+import { validerProfil, type ProfilPayload } from "@/lib/inscription-shared";
+import { journaliserErreur } from "@/lib/journal";
+import { validerMotDePasse } from "@/lib/mot-de-passe";
 import { createClient } from "@/lib/supabase/server";
-import type { Role } from "@/types/domain";
 
-export interface ProfilPayload {
-  prenom: string;
-  nom: string;
-  roles: Role[];
-  /** Requis si `roles` contient "responsable". */
-  departement?: { nom: string; description: string };
-}
+export type { ProfilPayload };
 
 export interface InscriptionPayload extends ProfilPayload {
   email: string;
@@ -20,109 +18,70 @@ export interface InscriptionPayload extends ProfilPayload {
 
 export type ActionResultat = { erreur: string };
 
-function validerProfil(p: ProfilPayload): string | null {
-  if (!p.prenom.trim() || !p.nom.trim()) return "Prénom et nom sont requis.";
-  if (p.roles.length === 0) return "Sélectionnez au moins un rôle.";
-  if (p.roles.includes("responsable") && !p.departement?.nom.trim())
-    return "Le nom du département est requis.";
-  return null;
+/** Confirmation de l'e-mail active : le compte attend le clic sur le lien reçu (S1). */
+export type InscriptionResultat = ActionResultat | { aConfirmer: true };
+
+/** Adresse du site d'où vient la requête, pour le lien de confirmation. */
+async function origine(): Promise<string | undefined> {
+  const h = await headers();
+  const o = h.get("origin");
+  if (o) return o;
+  const hote = h.get("x-forwarded-host") ?? h.get("host");
+  return hote ? `${h.get("x-forwarded-proto") ?? "https"}://${hote}` : undefined;
 }
 
 /**
- * Crée `utilisateurs` + `roles_utilisateurs` (+ `departements` si responsable)
- * pour un compte auth **déjà existant**. Partagé entre l'inscription
- * email/mot de passe et la finalisation après connexion Google.
- * **Redirige** en cas de succès (ne retourne rien).
+ * Inscription par email / mot de passe. Fonctionne que la confirmation de l'e-mail
+ * soit active ou non dans Supabase :
+ * - inactive : session immédiate, le profil est créé tout de suite ;
+ * - active : les informations du profil attendent dans les métadonnées du compte,
+ *   et `/auth/callback` crée le profil au clic sur le lien reçu.
  */
-async function creerProfil(
-  userId: string,
-  email: string,
-  p: ProfilPayload,
-): Promise<ActionResultat | never> {
+export async function sinscrire(p: InscriptionPayload): Promise<InscriptionResultat> {
+  const email = p.email.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { erreur: "Email invalide." };
+  const mdpRefuse = validerMotDePasse(p.motDePasse, { ...p, email });
+  if (mdpRefuse) return { erreur: mdpRefuse };
   const probleme = validerProfil(p);
   if (probleme) return { erreur: probleme };
 
-  const supabase = await createClient();
-
-  const { error: eUtil } = await supabase.from("utilisateurs").insert({
-    id: userId,
-    email: email.trim(),
-    nom: p.nom.trim(),
-    prenom: p.prenom.trim(),
-  });
-  if (eUtil) return { erreur: "Création du profil impossible. Réessayez." };
-
-  const { error: eRoles } = await supabase.from("roles_utilisateurs").insert(
-    p.roles.map((role) => ({
-      utilisateur_id: userId,
-      role,
-      statut: "en_attente",
-    })),
-  );
-  if (eRoles) return { erreur: "Enregistrement des rôles impossible." };
-
-  if (p.roles.includes("responsable") && p.departement) {
-    const { data: dept, error: eDept } = await supabase
-      .from("departements")
-      .insert({
-        nom: p.departement.nom.trim(),
-        description: p.departement.description.trim() || null,
-        responsable_id: userId,
-      })
-      .select("id")
-      .single();
-    if (eDept || !dept)
-      return { erreur: "Création du département impossible." };
-
-    if (p.roles.includes("star")) {
-      await supabase.from("demandes_departement").insert({
-        star_id: userId,
-        departement_id: dept.id,
-        statut: "valide",
-      });
-    }
-  }
-
-  if (p.roles.includes("responsable")) redirect("/bienvenue");
-  redirect("/choisir-departement");
-}
-
-/** Inscription par email / mot de passe. */
-export async function sinscrire(
-  p: InscriptionPayload,
-): Promise<ActionResultat> {
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email))
-    return { erreur: "Email invalide." };
-  if (p.motDePasse.length < 8)
-    return { erreur: "Le mot de passe doit faire au moins 8 caractères." };
-  const probleme = validerProfil(p);
-  if (probleme) return { erreur: probleme };
-
+  const base = await origine();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
-    email: p.email.trim(),
+    email,
     password: p.motDePasse,
+    options: {
+      emailRedirectTo: base ? `${base}/auth/callback` : undefined,
+      data: {
+        prenom: p.prenom.trim(),
+        nom: p.nom.trim(),
+        inscription: { roles: p.roles, departement: p.departement },
+      },
+    },
   });
 
   if (error) {
-    if (/registered|already/i.test(error.message))
+    if (error.code === "user_already_exists" || /registered|already/i.test(error.message))
       return { erreur: "Un compte existe déjà avec cet email." };
+    if (error.code === "weak_password")
+      return { erreur: "Ce mot de passe est trop faible. Choisissez-en un plus long ou moins courant." };
+    if (error.code === "over_email_send_rate_limit" || error.status === 429)
+      return { erreur: "Trop de tentatives. Réessayez dans quelques minutes." };
+    journaliserErreur("inscription", error);
     return { erreur: "Inscription impossible. Réessayez." };
   }
-  if (!data.session || !data.user) {
-    return {
-      erreur:
-        "La confirmation d'email est active côté Supabase : impossible de finaliser l'inscription automatiquement.",
-    };
-  }
 
-  return creerProfil(data.user.id, p.email, p);
+  // Confirmation active : pas de session tant que le lien n'a pas été cliqué. Même
+  // réponse si l'adresse a déjà un compte, pour ne pas révéler qui est inscrit.
+  if (!data.session || !data.user) return { aConfirmer: true };
+
+  const res = await creerProfil(data.user.id, email, p);
+  if ("erreur" in res) return res;
+  redirect(res.destination);
 }
 
 /** Finalisation du profil après une connexion sans formulaire (Google). */
-export async function completerProfil(
-  p: ProfilPayload,
-): Promise<ActionResultat> {
+export async function completerProfil(p: ProfilPayload): Promise<ActionResultat> {
   const user = await getUser();
   if (!user) return { erreur: "Session expirée. Reconnectez-vous." };
 
@@ -134,8 +93,7 @@ export async function completerProfil(
     .maybeSingle();
   if (existe) redirect("/apres-login");
 
-  return creerProfil(user.id, user.email ?? "", p);
+  const res = await creerProfil(user.id, user.email ?? "", p);
+  if ("erreur" in res) return res;
+  redirect(res.destination);
 }
-
-// Compat : ancien nom du type de retour.
-export type InscriptionResultat = ActionResultat;

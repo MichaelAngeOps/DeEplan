@@ -5,10 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Briefcase, ChevronLeft, Info, Star } from "lucide-react";
 import { AuthShell } from "@/components/layout";
+import { ChampMotDePasse } from "@/components/auth/ChampMotDePasse";
 import { GoogleButton } from "@/components/auth/GoogleButton";
+import { VerifierEmail } from "@/components/auth/VerifierEmail";
 import { Button, Field, Input, Spinner, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { sinscrire } from "@/lib/actions/inscription";
+import { validerMotDePasse } from "@/lib/mot-de-passe";
 import { createClient } from "@/lib/supabase/client";
 import type { Role } from "@/types/domain";
 
@@ -46,6 +49,8 @@ export default function InscriptionPage() {
   const [deptDesc, setDeptDesc] = useState("");
 
   const [erreur, setErreur] = useState<string | null>(null);
+  /** Confirmation de l'e-mail active : adresse à laquelle le lien est parti (S1). */
+  const [emailAConfirmer, setEmailAConfirmer] = useState<string | null>(null);
   const [chargement, setChargement] = useState(false);
 
   const roles: Role[] = [
@@ -63,6 +68,11 @@ export default function InscriptionPage() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErreur(null);
+    if (!prenom.trim() || !nom.trim()) return setErreur("Prénom et nom sont requis.");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return setErreur("Email invalide.");
+    const mdpRefuse = validerMotDePasse(motDePasse, { email, prenom, nom });
+    if (mdpRefuse) return setErreur(mdpRefuse);
+    if (estResponsable && !deptNom.trim()) return setErreur("Le nom du département est requis.");
     setChargement(true);
     const res = await sinscrire({
       prenom,
@@ -74,10 +84,13 @@ export default function InscriptionPage() {
         ? { nom: deptNom, description: deptDesc }
         : undefined,
     });
-    // succès = redirection serveur ; on n'arrive ici qu'en cas d'erreur
+    // succès sans confirmation = redirection serveur
     setChargement(false);
-    setErreur(res.erreur);
+    if ("aConfirmer" in res) setEmailAConfirmer(email.trim());
+    else setErreur(res.erreur);
   }
+
+  if (emailAConfirmer) return <VerifierEmail email={emailAConfirmer} />;
 
   if (dejaConnecte === undefined) {
     return (
@@ -178,9 +191,16 @@ export default function InscriptionPage() {
         <Field label="Email" htmlFor="email">
           <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@exemple.com" required />
         </Field>
-        <Field label="Mot de passe" htmlFor="mdp" hint="Au moins 8 caractères.">
-          <Input id="mdp" type="password" autoComplete="new-password" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} placeholder="••••••••" required />
-        </Field>
+        <ChampMotDePasse
+          id="mdp"
+          label="Mot de passe"
+          value={motDePasse}
+          onChange={(v) => {
+            setMotDePasse(v);
+            setErreur(null);
+          }}
+          contexte={{ email, prenom, nom }}
+        />
 
         {estResponsable && (
           <div className="border-t border-hairline pt-4">

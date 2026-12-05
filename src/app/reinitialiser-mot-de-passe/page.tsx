@@ -3,13 +3,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ChampMotDePasse } from "@/components/auth/ChampMotDePasse";
 import { AuthShell } from "@/components/layout";
 import { Button, Field, Input, Spinner } from "@/components/ui";
+import { validerMotDePasse } from "@/lib/mot-de-passe";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ReinitialiserMotDePassePage() {
   const router = useRouter();
   const [sessionOk, setSessionOk] = useState<boolean | null>(null);
+  const [emailCompte, setEmailCompte] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
@@ -19,6 +22,7 @@ export default function ReinitialiserMotDePassePage() {
     const supabase = createClient();
     supabase.auth.getSession().then(({ data }) => {
       setSessionOk(!!data.session);
+      setEmailCompte(data.session?.user.email ?? "");
     });
   }, []);
 
@@ -26,8 +30,9 @@ export default function ReinitialiserMotDePassePage() {
     e.preventDefault();
     setErreur(null);
 
-    if (motDePasse.length < 8) {
-      setErreur("Le mot de passe doit faire au moins 8 caractères.");
+    const mdpRefuse = validerMotDePasse(motDePasse, { email: emailCompte });
+    if (mdpRefuse) {
+      setErreur(mdpRefuse);
       return;
     }
     if (motDePasse !== confirmation) {
@@ -40,7 +45,13 @@ export default function ReinitialiserMotDePassePage() {
     const { error } = await supabase.auth.updateUser({ password: motDePasse });
     if (error) {
       setChargement(false);
-      setErreur("Impossible de mettre à jour le mot de passe. Réessayez.");
+      setErreur(
+        error.code === "weak_password"
+          ? "Ce mot de passe est trop faible. Choisissez-en un plus long ou moins courant."
+          : error.code === "same_password"
+            ? "Choisissez un mot de passe différent de l'ancien."
+            : "Impossible de mettre à jour le mot de passe. Réessayez.",
+      );
       return;
     }
     router.replace("/apres-login");
@@ -77,17 +88,16 @@ export default function ReinitialiserMotDePassePage() {
   return (
     <AuthShell heading="Nouveau mot de passe" subheading="Choisissez un nouveau mot de passe pour votre compte.">
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-        <Field label="Nouveau mot de passe" htmlFor="mdp" hint="Au moins 8 caractères.">
-          <Input
-            id="mdp"
-            type="password"
-            autoComplete="new-password"
-            required
-            value={motDePasse}
-            onChange={(e) => setMotDePasse(e.target.value)}
-            placeholder="••••••••"
-          />
-        </Field>
+        <ChampMotDePasse
+          id="mdp"
+          label="Nouveau mot de passe"
+          value={motDePasse}
+          onChange={(v) => {
+            setMotDePasse(v);
+            setErreur(null);
+          }}
+          contexte={{ email: emailCompte }}
+        />
         <Field label="Confirmer le mot de passe" htmlFor="conf">
           <Input
             id="conf"
