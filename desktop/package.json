@@ -1,6 +1,6 @@
 {
   "name": "deeplan-desktop",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "DeEplan — application de bureau (Electron)",
   "author": "DeEplan",
@@ -13,8 +13,11 @@
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac"
   },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
   "devDependencies": {
-    "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
   }
 }

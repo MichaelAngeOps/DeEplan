@@ -2,12 +2,16 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { pontBureau } from "@/lib/bureau";
 import { journaliserErreur } from "@/lib/journal";
 import { createClient } from "@/lib/supabase/client";
 
 /**
  * Rafraîchit l'arbre RSC (pastille de nav + liste) dès qu'une notification est
  * insérée pour l'utilisateur courant — Supabase Realtime, RLS appliquée.
+ *
+ * Dans l'application de bureau, chaque notification s'affiche aussi comme une notification
+ * du système (l'app décide de ne rien montrer si sa fenêtre est au premier plan).
  *
  * Les notifications reçues en rafale (plusieurs shifts attribués d'affilée) donnent un seul
  * rafraîchissement, décalé au hasard pour que tout un département ne recharge pas à la même seconde.
@@ -51,7 +55,16 @@ export function RealtimeNotifications({ userId }: { userId: string }) {
             table: "notifications",
             filter: `utilisateur_id=eq.${userId}`,
           },
-          rafraichirBientot,
+          (payload) => {
+            const n = payload.new as { contenu?: unknown; lien?: unknown };
+            if (typeof n.contenu === "string") {
+              pontBureau()?.notifier({
+                corps: n.contenu,
+                lien: typeof n.lien === "string" ? n.lien : null,
+              });
+            }
+            rafraichirBientot();
+          },
         )
         .subscribe((statut, erreur) => {
           if (statut === "CHANNEL_ERROR") {

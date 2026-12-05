@@ -2,9 +2,14 @@ appId: com.deeplan.desktop
 productName: DeEplan
 copyright: DeEplan
 
-# Pas d'auto-update ni de publication par electron-builder : la Release GitHub
-# est gérée par le workflow. (Évite le crash `updateInfoBuilder` sans remote.)
-publish: null
+# Mises à jour automatiques : electron-updater lit les versions publiées sur
+# GitHub (fichiers latest*.yml joints à la Release). La Release elle-même est
+# créée par le workflow (`--publish never` à la construction).
+publish:
+  provider: github
+  owner: MichaelAngeOps
+  repo: DeEplan
+  releaseType: release
 
 directories:
   output: dist
@@ -12,6 +17,8 @@ directories:
 
 files:
   - main.js
+  - preload.js
+  - hors-ligne.html
   - package.json
 
 # Pas de signature (compte Apple/certificat Windows non requis pour cette phase).
@@ -22,6 +29,8 @@ mac:
 
 win:
   target: nsis
+  # Sans espace : GitHub remplacerait les espaces et latest.yml ne retrouverait plus le fichier.
+  artifactName: ${productName}-Setup-${version}.${ext}
 
 nsis:
   oneClick: false
@@ -29,4 +38,5 @@ nsis:
 
 linux:
   target: AppImage
+  artifactName: ${productName}-${version}.${ext}
   category: Office
