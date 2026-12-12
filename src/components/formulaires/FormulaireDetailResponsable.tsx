@@ -5,16 +5,20 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import { fermerFormulaire } from "@/lib/actions/formulaires";
-import type { FormulaireDetail } from "@/lib/data/formulaires";
+import type { FormulaireDetail, ReponseNominative } from "@/lib/data/formulaires";
 import { LIBELLE_TYPE, dateFormulaire, estTypeChoix } from "@/lib/formulaires-shared";
 import { ActionsFormulaireFerme } from "./ActionsFormulaireFerme";
 import { ConfirmationModal } from "./ConfirmationModal";
+import { ReponsesParStar } from "./ReponsesParStar";
 import { StatutFormulaireBadge } from "./StatutFormulaireBadge";
 
 export function FormulaireDetailResponsable({
   formulaire,
+  reponses,
 }: {
   formulaire: FormulaireDetail;
+  /** Réponses nominatives, triées par nom de star. */
+  reponses: ReponseNominative[];
 }) {
   const [confirmer, setConfirmer] = useState(false);
 
@@ -56,11 +60,7 @@ export function FormulaireDetailResponsable({
         </p>
       )}
 
-      <Card className="mt-6" title="Réponses reçues">
-        <p className="font-display text-[32px] font-semibold tracking-[-0.3px] text-accent">
-          {formulaire.nbReponses}
-        </p>
-      </Card>
+      <ReponsesParStar questions={formulaire.questions} reponses={reponses} />
 
       {formulaire.statut === "ferme" && (
         <ActionsFormulaireFerme id={formulaire.id} titre={formulaire.titre} />
