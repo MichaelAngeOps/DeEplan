@@ -106,6 +106,44 @@ export type Database = {
           },
         ];
       };
+      echanges_shift: {
+        Row: {
+          date_creation: string;
+          date_reponse: string | null;
+          donneur_id: string;
+          id: string;
+          planning_id: string;
+          preneur_id: string | null;
+          statut: string;
+        };
+        Insert: {
+          date_creation?: string;
+          date_reponse?: string | null;
+          donneur_id: string;
+          id?: string;
+          planning_id: string;
+          preneur_id?: string | null;
+          statut?: string;
+        };
+        Update: {
+          date_creation?: string;
+          date_reponse?: string | null;
+          donneur_id?: string;
+          id?: string;
+          planning_id?: string;
+          preneur_id?: string | null;
+          statut?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "echanges_shift_planning_id_fkey";
+            columns: ["planning_id"];
+            isOneToOne: false;
+            referencedRelation: "plannings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       formulaire_questions: {
         Row: {
           formulaire_id: string;
@@ -533,6 +571,24 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      accepter_echange_shift: { Args: { p_echange: string }; Returns: Json };
+      annuler_echange_shift: { Args: { p_echange: string }; Returns: boolean };
+      creer_echange_shift: { Args: { p_planning: string }; Returns: string };
+      voir_echange_shift: {
+        Args: { p_echange: string };
+        Returns: {
+          etat: string;
+          date: string;
+          heure_debut: string | null;
+          heure_fin: string | null;
+          poste_nom: string;
+          section_nom: string;
+          departement_nom: string;
+          donneur_nom: string;
+          est_donneur: boolean;
+          est_preneur: boolean;
+        }[];
+      };
       is_any_responsable: { Args: Record<never, never>; Returns: boolean };
       is_responsable_of: { Args: { dept_id: string }; Returns: boolean };
       is_star_in_departement: { Args: { dept_id: string }; Returns: boolean };

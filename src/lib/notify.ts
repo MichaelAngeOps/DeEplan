@@ -17,7 +17,10 @@ export type TypeNotification =
   | "departement_cree"
   | "formulaire"
   | "conflit_dispo"
-  | "compte_supprime";
+  | "compte_supprime"
+  | "echange_shift"
+  | "shift_donne"
+  | "rappel_dispos";
 
 // --------------------------------------------------------------------------
 // Web push (best-effort, aucun échec ne remonte ; envoyé après la réponse)
@@ -43,6 +46,9 @@ const TITRE_PUSH: Partial<Record<TypeNotification, string>> = {
   annonce: "Nouvelle annonce",
   formulaire: "Nouveau formulaire",
   conflit_dispo: "Conflit de disponibilité",
+  echange_shift: "Échange de shift",
+  shift_donne: "Shift donné",
+  rappel_dispos: "Disponibilités",
 };
 
 /** Envois simultanés au plus, pour ne pas saturer la fonction serveur ni le service de push. */
@@ -72,7 +78,10 @@ async function envoyerA(
 ): Promise<void> {
   try {
     await webpush.sendNotification(
-      { endpoint: abonnement.endpoint, keys: { p256dh: abonnement.p256dh, auth: abonnement.auth } },
+      {
+        endpoint: abonnement.endpoint,
+        keys: { p256dh: abonnement.p256dh, auth: abonnement.auth },
+      },
       payload,
     );
   } catch (e: unknown) {
@@ -97,7 +106,10 @@ async function envoyerPush(
 ): Promise<void> {
   if (!vapidConfig() || utilisateurIds.length === 0) return;
   const titre = TITRE_PUSH[type] ?? "DeEplan";
-  const corps = contenu.replace(/^📣\s*/, "").split("\n")[0].slice(0, 180);
+  const corps = contenu
+    .replace(/^📣\s*/, "")
+    .split("\n")[0]
+    .slice(0, 180);
   const payload = JSON.stringify({
     title: titre,
     body: corps,
@@ -116,9 +128,12 @@ async function envoyerPush(
 
   apresReponse("notify/push", () =>
     enParallele(utilisateurIds, ENVOIS_SIMULTANES, async (userId) => {
-      const { data: subs, error } = await supabase.rpc("push_subscriptions_pour", {
-        p_user: userId,
-      });
+      const { data: subs, error } = await supabase.rpc(
+        "push_subscriptions_pour",
+        {
+          p_user: userId,
+        },
+      );
       if (error) {
         journaliserErreur("notify/abonnements", error);
         return;
@@ -128,7 +143,10 @@ async function envoyerPush(
         await envoyerA(
           { endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth },
           payload,
-          () => supabase.rpc("supprimer_abonnement_push", { p_endpoint: s.endpoint }),
+          () =>
+            supabase.rpc("supprimer_abonnement_push", {
+              p_endpoint: s.endpoint,
+            }),
           "notify/push",
         );
       }
@@ -157,7 +175,12 @@ export async function notifier(
     const supabase = await createClient();
     const { error } = await supabase
       .from("notifications")
-      .insert({ utilisateur_id: utilisateurId, type, contenu, lien: lien ?? null });
+      .insert({
+        utilisateur_id: utilisateurId,
+        type,
+        contenu,
+        lien: lien ?? null,
+      });
     if (error) journaliserErreur(`notify/${type}`, error);
   } catch (e) {
     journaliserErreur(`notify/${type}`, e);
@@ -175,16 +198,14 @@ export async function notifierPlusieurs(
   if (utilisateurIds.length === 0) return;
   try {
     const supabase = await createClient();
-    const { error } = await supabase
-      .from("notifications")
-      .insert(
-        utilisateurIds.map((utilisateur_id) => ({
-          utilisateur_id,
-          type,
-          contenu,
-          lien: lien ?? null,
-        })),
-      );
+    const { error } = await supabase.from("notifications").insert(
+      utilisateurIds.map((utilisateur_id) => ({
+        utilisateur_id,
+        type,
+        contenu,
+        lien: lien ?? null,
+      })),
+    );
     if (error) journaliserErreur(`notify/${type}`, error);
   } catch (e) {
     journaliserErreur(`notify/${type}`, e);
@@ -221,7 +242,10 @@ export async function pousserConflitsAuxResponsables(
       .gte("date", aujourdhuiISO());
     if (error) throw error;
 
-    const envois: { abonnement: Abonnement & { id: string }; payload: string }[] = [];
+    const envois: {
+      abonnement: Abonnement & { id: string };
+      payload: string;
+    }[] = [];
     const abonnementsDe = new Map<string, (Abonnement & { id: string })[]>();
 
     for (const shift of shifts ?? []) {
@@ -241,18 +265,32 @@ export async function pousserConflitsAuxResponsables(
           .eq("type", "web");
         if (erreurAbonnements) throw erreurAbonnements;
         abonnements = (data ?? []).flatMap((a) =>
-          a.p256dh && a.auth ? [{ id: a.id, endpoint: a.endpoint, p256dh: a.p256dh, auth: a.auth }] : [],
+          a.p256dh && a.auth
+            ? [
+                {
+                  id: a.id,
+                  endpoint: a.endpoint,
+                  p256dh: a.p256dh,
+                  auth: a.auth,
+                },
+              ]
+            : [],
         );
         abonnementsDe.set(responsableId, abonnements);
       }
 
       const payload = JSON.stringify({
         title: TITRE_PUSH.conflit_dispo,
-        body: messageConflit(shift.date, poste.nom, `${u?.prenom ?? ""} ${u?.nom ?? ""}`.trim()),
+        body: messageConflit(
+          shift.date,
+          poste.nom,
+          `${u?.prenom ?? ""} ${u?.nom ?? ""}`.trim(),
+        ),
         url: "/responsable/dashboard",
         tag: "conflit_dispo",
       });
-      for (const abonnement of abonnements) envois.push({ abonnement, payload });
+      for (const abonnement of abonnements)
+        envois.push({ abonnement, payload });
     }
 
     await enParallele(envois, ENVOIS_SIMULTANES, ({ abonnement, payload }) =>
@@ -261,6 +299,51 @@ export async function pousserConflitsAuxResponsables(
         payload,
         () => admin.from("push_subscriptions").delete().eq("id", abonnement.id),
         "notify/push-responsable",
+      ),
+    );
+  });
+}
+
+/**
+ * Push envoyé avec le client admin, pour une notification déjà créée en base par une fonction
+ * SQL (ex. échange de shift, V6) : la session du star ne peut pas lire les abonnements des autres.
+ * Sans clé `service_role`, rien n'est envoyé (la notification en base reste). Best-effort.
+ */
+export async function pousserAvecAdmin(
+  utilisateurIds: string[],
+  type: TypeNotification,
+  contenu: string,
+  lien: string,
+): Promise<void> {
+  if (utilisateurIds.length === 0 || !vapidConfig()) return;
+  const admin = clientAdmin();
+  if (!admin) return;
+
+  const payload = JSON.stringify({
+    title: TITRE_PUSH[type] ?? "DeEplan",
+    body: contenu.slice(0, 180),
+    url: lien,
+    tag: type,
+  });
+
+  apresReponse("notify/push-admin", async () => {
+    const { data, error } = await admin
+      .from("push_subscriptions")
+      .select("id, endpoint, p256dh, auth")
+      .in("user_id", utilisateurIds)
+      .eq("type", "web");
+    if (error) throw error;
+    const abonnements = (data ?? []).flatMap((a) =>
+      a.p256dh && a.auth
+        ? [{ id: a.id, endpoint: a.endpoint, p256dh: a.p256dh, auth: a.auth }]
+        : [],
+    );
+    await enParallele(abonnements, ENVOIS_SIMULTANES, (abonnement) =>
+      envoyerA(
+        abonnement,
+        payload,
+        () => admin.from("push_subscriptions").delete().eq("id", abonnement.id),
+        "notify/push-admin",
       ),
     );
   });

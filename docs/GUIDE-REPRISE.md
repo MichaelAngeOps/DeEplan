@@ -53,7 +53,7 @@ Supabase : PostgreSQL, Auth, Realtime
 
 - La RLS est la vraie barrière de sécurité. Les contrôles des Server Actions servent aux messages
   et aux règles métier, ils ne la remplacent pas.
-- La clé `service_role` ne sert qu'à envoyer les push aux responsables, via `src/lib/supabase/admin.ts`.
+- La clé `service_role` ne sert qu'à envoyer des push à un autre utilisateur que celui connecté (conflit de dispo au responsable, échange de shift au responsable et au donneur), via `src/lib/supabase/admin.ts`.
   Ce client ignore la RLS : ne pas l'employer ailleurs. La clé ne doit jamais atteindre le client.
 - Toute nouvelle table a la RLS activée et des tests d'accès dans `tests/base/`.
 - Le client Supabase renvoie ses erreurs dans le champ `error` sans lever d'exception : il faut

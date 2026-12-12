@@ -5,8 +5,20 @@ import { useRouter } from "next/navigation";
 import { Legend, Modal, MonthNavigator, StatusBadge } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { ShiftStar, ShiftsStarMap } from "@/lib/data/calendrier-star";
-import { colonneEstJourCle, decalagePremierJour, estJourCle, formatJour, INITIALES_JOURS, iso, joursDansMois, libelleMois, moisDecale } from "@/lib/dates";
+import {
+  aujourdhuiISO,
+  colonneEstJourCle,
+  decalagePremierJour,
+  estJourCle,
+  formatJour,
+  INITIALES_JOURS,
+  iso,
+  joursDansMois,
+  libelleMois,
+  moisDecale,
+} from "@/lib/dates";
 import { statutAffiche, type StatutAffiche } from "@/lib/planning-shared";
+import { DonnerShift } from "./DonnerShift";
 
 const CHIP: Record<StatutAffiche, string> = {
   planifie: "bg-parchment text-ink-80 ring-1 ring-hairline",
@@ -45,7 +57,9 @@ export function CalendrierStar({
   const decalage = decalagePremierJour(annee, mois);
 
   function allerAuMois(n: number) {
-    router.push(`/star/calendrier?mois=${moisDecale(annee, mois, n).slice(0, 7)}`);
+    router.push(
+      `/star/calendrier?mois=${moisDecale(annee, mois, n).slice(0, 7)}`,
+    );
   }
 
   return (
@@ -101,7 +115,9 @@ export function CalendrierStar({
                     : "cursor-default",
                 )}
               >
-                <span className="text-[11px] font-semibold text-ink">{jour}</span>
+                <span className="text-[11px] font-semibold text-ink">
+                  {jour}
+                </span>
                 {duJour.slice(0, 2).map((s) => (
                   <span
                     key={s.id}
@@ -134,7 +150,11 @@ export function CalendrierStar({
         <Modal
           open
           onClose={() => setJourDetail(null)}
-          title={(shifts[jourDetail]?.length ?? 0) > 1 ? "Détail des shifts" : "Détail du shift"}
+          title={
+            (shifts[jourDetail]?.length ?? 0) > 1
+              ? "Détail des shifts"
+              : "Détail du shift"
+          }
           subtitle={formatJour(jourDetail, {
             weekday: "long",
             day: "numeric",
@@ -155,6 +175,19 @@ export function CalendrierStar({
                 <Ligne label="Horaire">{horaire(s)}</Ligne>
                 {s.description && (
                   <Ligne label="Description">{s.description}</Ligne>
+                )}
+                {/* V6 : seulement pour un shift à venir (le lien expire la veille). */}
+                {jourDetail > aujourdhuiISO() && (
+                  <DonnerShift
+                    planningId={s.id}
+                    echangeEnAttente={s.echangeEnAttente}
+                    jourLisible={formatJour(jourDetail, {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "long",
+                    })}
+                    posteNom={s.posteNom}
+                  />
                 )}
               </div>
             ))}

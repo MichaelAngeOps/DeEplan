@@ -3,12 +3,14 @@
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ArrowLeftRight,
   Bell,
   Briefcase,
   Building2,
   CalendarX,
   ChevronRight,
   ClipboardList,
+  Clock,
   Megaphone,
   PartyPopper,
   Pencil,
@@ -33,6 +35,9 @@ const ICONE: Record<string, ReactNode> = {
   departement_cree: <Building2 size={15} className="text-accent" />,
   formulaire: <ClipboardList size={15} className="text-accent" />,
   conflit_dispo: <TriangleAlert size={15} className="text-danger" />,
+  echange_shift: <ArrowLeftRight size={15} className="text-accent" />,
+  shift_donne: <ArrowLeftRight size={15} className="text-accent" />,
+  rappel_dispos: <Clock size={15} className="text-accent" />,
 };
 
 function dateLisible(iso: string): string {
@@ -91,7 +96,12 @@ export function NotificationsClient({
     <div className="mt-4 max-w-[560px]">
       {nbNonLues > 0 && (
         <div className="mb-3 flex justify-end">
-          <Button size="sm" variant="secondary" onClick={toutLire} disabled={enCours}>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={toutLire}
+            disabled={enCours}
+          >
             {enCours ? "…" : "Tout marquer comme lu"}
           </Button>
         </div>
@@ -134,10 +144,16 @@ export function NotificationsClient({
               type="button"
               onClick={() => ouvrir(n)}
               disabled={ouverture !== null}
-              className={cn(classes, "transition-colors hover:bg-parchment disabled:opacity-60")}
+              className={cn(
+                classes,
+                "transition-colors hover:bg-parchment disabled:opacity-60",
+              )}
             >
               {corps}
-              <ChevronRight size={16} className="mt-1.5 flex-none text-ink-48" />
+              <ChevronRight
+                size={16}
+                className="mt-1.5 flex-none text-ink-48"
+              />
             </button>
           ) : (
             <div key={n.id} className={classes}>

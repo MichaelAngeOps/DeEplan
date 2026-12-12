@@ -38,6 +38,9 @@ Ne jamais appliquer `schema-complet.sql` sur une base existante.
 | 20261107054045 | notifier_responsable_conflit_dispo | **R4** — déclencheur : notifie le responsable quand un star devient indisponible un jour où il a un shift à venir |
 | 20261107212557 | index_cles_etrangeres | **C3** — 5 index de clés étrangères (`star_sections.section_id`, `demandes_departement.departement_id`, `departements.responsable_id`, `plannings.cree_par`, `annonces.responsable_id`) ; retrait de 2 doublons d'index uniques |
 | 20261203224338 | suppression_compte | **M3** — `plannings.star_id` nullable (shift passé anonymisé), filtrage R2 adapté, fonction `supprimer_mon_compte()` |
+| 20261211150000 | dispos_ouvertes_par_departement | **V5** — `departements.dispos_ouvertes` (interrupteur du responsable, tous les mois) ; déclencheur qui bloque les écritures du star quand l'un de ses départements est fermé ; RPC `mes_dispos_fermees()` |
+| 20261211160000 | echanges_shift | **V6** — table `echanges_shift` (invitation « donner mon shift ») ; RPC `creer_`, `annuler_`, `voir_`, `accepter_echange_shift` (contrôles : star validé, même section, disponible, pas déjà planifié, avant la veille) ; notifications `echange_shift` (responsable) et `shift_donne` (donneur) |
+| 20261211170000 | dispos_periode_automatique | **V5 révisée** — retire l'interrupteur par département (20261211150000) ; période de saisie automatique, la même pour tous (24 du mois précédent → 5 du mois), déclencheur de blocage ; `rappels_disponibilites()` et tâche `pg_cron` quotidienne `deeplan-rappels-disponibilites` |
 
 Régénérer les types après toute migration :
 `npx supabase gen types typescript --project-id wjsvygzatbguwzzzvopv > src/types/supabase.ts`

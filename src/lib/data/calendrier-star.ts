@@ -12,6 +12,8 @@ export interface ShiftStar {
   heureFin: string | null;
   description: string | null;
   statut: StatutShift;
+  /** Invitation « donner mon shift » en attente (V6), ou `null`. */
+  echangeEnAttente: string | null;
 }
 
 /** `{ 'YYYY-MM-DD': ShiftStar[] }` — les shifts du star sur `[debut, fin[`
@@ -39,7 +41,10 @@ export const getShiftsStar = cache(
 
     const map: ShiftsStarMap = {};
     for (const r of data ?? []) {
-      const p = r.postes as unknown as { nom: string; sections: { nom: string } };
+      const p = r.postes as unknown as {
+        nom: string;
+        sections: { nom: string };
+      };
       (map[r.date] ??= []).push({
         id: r.id,
         date: r.date,
@@ -49,7 +54,24 @@ export const getShiftsStar = cache(
         heureFin: r.heure_fin,
         description: r.description,
         statut: r.statut as StatutShift,
+        echangeEnAttente: null,
       });
+    }
+
+    // Invitations en attente (V6). Non bloquant : sans elles, le calendrier reste affichable.
+    const ids = (data ?? []).map((r) => r.id);
+    if (ids.length > 0) {
+      const { data: echanges } = await supabase
+        .from("echanges_shift")
+        .select("id, planning_id")
+        .eq("donneur_id", starId)
+        .eq("statut", "en_attente")
+        .in("planning_id", ids);
+      const parShift = new Map(
+        (echanges ?? []).map((e) => [e.planning_id, e.id]),
+      );
+      for (const liste of Object.values(map))
+        for (const s of liste) s.echangeEnAttente = parShift.get(s.id) ?? null;
     }
     for (const d of Object.keys(map)) {
       map[d].sort((a, b) => a.posteNom.localeCompare(b.posteNom, "fr"));
