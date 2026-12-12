@@ -31,7 +31,6 @@ export default async function StarLayout({
         autreEspace: acces.estResponsable
           ? { href: "/responsable/dashboard", label: "Passer à l'espace Responsable" }
           : undefined,
-        rejoindreDepartement: true,
       }}
       badges={{ "/star/notifications": nbNonLues }}
     >

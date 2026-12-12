@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeftRight, Building2, LogOut, UserRound, X } from "lucide-react";
+import { ArrowLeftRight, LogOut, UserRound, X } from "lucide-react";
 import { Avatar } from "@/components/ui";
 import { deconnexion } from "@/lib/actions/auth";
 import { cn } from "@/lib/cn";
@@ -13,8 +13,6 @@ import type { SidebarUser } from "./Sidebar";
 export interface ProfilLiens {
   /** « Passer à l'autre espace », si le compte cumule les deux rôles validés. */
   autreEspace?: { href: string; label: string };
-  /** Lien « Rejoindre un département » (espace Star). */
-  rejoindreDepartement?: boolean;
 }
 
 /**
@@ -141,16 +139,6 @@ export function EnteteMobile({
                 >
                   <ArrowLeftRight size={18} className="flex-none" />
                   {profil.autreEspace.label}
-                </Link>
-              )}
-              {profil.rejoindreDepartement && (
-                <Link
-                  href="/star/mes-departements"
-                  onClick={fermer}
-                  className="flex items-center gap-3 rounded-sm px-2 py-3 text-[14px] text-ink"
-                >
-                  <Building2 size={18} className="flex-none" />
-                  Rejoindre un département
                 </Link>
               )}
               <Link

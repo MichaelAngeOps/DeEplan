@@ -1,18 +1,16 @@
 import Link from "next/link";
-import { ArrowLeftRight, Building2, LogOut, UserRound } from "lucide-react";
+import { ArrowLeftRight, LogOut, UserRound } from "lucide-react";
 import { deconnexion } from "@/lib/actions/auth";
 
 /**
  * Pied de sidebar : lien « Passer à l'autre espace » (si l'utilisateur cumule
- * Responsable + Star validés), lien « Rejoindre un département » (Star), puis
- * bouton de déconnexion.
+ * Responsable + Star validés), lien « Mon compte », puis bouton de déconnexion.
+ * « Rejoindre un département » n'est pas ici : il est sur la page « Mes départements ».
  */
 export function ProfilFooter({
   autreEspace,
-  rejoindreDepartement,
 }: {
   autreEspace?: { href: string; label: string };
-  rejoindreDepartement?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-2.5">
@@ -23,15 +21,6 @@ export function ProfilFooter({
         >
           <ArrowLeftRight size={14} />
           {autreEspace.label}
-        </Link>
-      )}
-      {rejoindreDepartement && (
-        <Link
-          href="/star/mes-departements"
-          className="flex items-center gap-2.5 text-on-dark-muted transition-colors hover:text-on-dark"
-        >
-          <Building2 size={14} />
-          Rejoindre un département
         </Link>
       )}
       <Link

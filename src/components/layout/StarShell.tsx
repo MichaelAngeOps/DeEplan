@@ -6,7 +6,7 @@ import { Sidebar, type SidebarUser } from "./Sidebar";
 
 export interface StarShellProps {
   user: SidebarUser;
-  /** Liens de profil (autre espace, rejoindre), dans la sidebar et le menu mobile. */
+  /** Liens de profil (autre espace), dans la sidebar et le menu mobile. */
   profil: ProfilLiens;
   /** Pastilles de compteur par href (ex. `{ "/star/notifications": 3 }`). */
   badges?: Record<string, number>;
