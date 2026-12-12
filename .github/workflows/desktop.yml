@@ -43,6 +43,16 @@ jobs:
       - name: Build
         run: npx electron-builder ${{ matrix.args }} --publish never
 
+      # macOS : la signature ad hoc doit être valide pour les deux versions, sinon un Mac à puce
+      # Apple refuse d'ouvrir l'app (« endommagée »).
+      - name: Vérifier la signature (macOS)
+        if: matrix.os == 'macos-latest'
+        run: |
+          for app in dist/mac/DeEplan.app dist/mac-arm64/DeEplan.app; do
+            codesign --verify --deep --strict --verbose=2 "$app"
+            codesign -dv "$app" 2>&1 | grep -E "Signature=adhoc|Identifier"
+          done
+
       - uses: actions/upload-artifact@v4
         with:
           name: deeplan-${{ matrix.os }}

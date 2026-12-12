@@ -66,13 +66,19 @@ ne demande aucune nouvelle version de l'app : elle est visible immédiatement.
 
 ## Signature
 
-Aucune signature pour l'instant :
-
-- **Windows** : l'`.exe` fonctionne ; SmartScreen affiche « Éditeur inconnu »
+- **Windows** : pas de certificat. L'`.exe` fonctionne ; SmartScreen affiche « Éditeur inconnu »
   (→ *Informations complémentaires* → *Exécuter quand même*).
-- **macOS** : le `.dmg` n'est pas notarisé ; à la 1ʳᵉ ouverture, **clic droit sur
-  l'app → Ouvrir**.
+- **macOS** (depuis 1.0.2) : signature **ad hoc**, sans compte Apple Developer, et deux `.dmg` :
+  `DeEplan-<version>-arm64.dmg` (puce Apple : M1, M2…) et `DeEplan-<version>-x64.dmg` (Intel).
+  L'app n'est pas notarisée. À la 1ʳᵉ ouverture :
+  1. glisser DeEplan dans *Applications*, puis l'ouvrir : macOS refuse une première fois ;
+  2. *Réglages Système* → *Confidentialité et sécurité* → en bas, **« Ouvrir quand même »**,
+     puis confirmer.
+
+  Si macOS affiche encore « DeEplan est endommagé » (versions 1.0.1 et antérieures), dans le
+  Terminal : `xattr -cr /Applications/DeEplan.app`, puis rouvrir l'app.
+  Le workflow vérifie la signature des deux versions (`codesign --verify --deep --strict`).
 - **Linux** : l'`.AppImage` fonctionne directement.
 
-Signature Windows (certificat) et macOS (compte Apple Developer 99 $/an) à
-ajouter plus tard.
+Plus tard : certificat Windows, et compte Apple Developer (99 $/an) pour la notarisation, qui
+supprime l'avertissement et permet les mises à jour automatiques sur macOS.

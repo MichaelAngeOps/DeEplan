@@ -19,6 +19,8 @@ const SIX_HEURES = 6 * 60 * 60 * 1000;
 
 /** @type {BrowserWindow | null} */
 let fenetre = null;
+/** Vrai dès que l'app se ferme : ne plus rouvrir de fenêtre. */
+let enFermeture = false;
 
 /**
  * User-agent d'un Chrome ordinaire, de la même version que le moteur d'Electron :
@@ -37,7 +39,11 @@ function userAgentChrome() {
 }
 
 function montrerFenetre() {
-  if (!fenetre) return;
+  // Relance alors que la fenêtre a été fermée (processus encore vivant) : en rouvrir une.
+  if (!fenetre || fenetre.isDestroyed()) {
+    if (app.isReady() && !enFermeture) creerFenetre();
+    return;
+  }
   if (fenetre.isMinimized()) fenetre.restore();
   fenetre.show();
   fenetre.focus();
@@ -98,6 +104,12 @@ function creerFenetre() {
   });
   if (etat.maximise) fenetre.maximize();
   fenetre.once("ready-to-show", () => fenetre?.show());
+  // Filet de sécurité : si la page tarde (réseau lent au premier lancement), montrer quand même
+  // la fenêtre plutôt que de laisser l'app tourner invisible.
+  const filet = setTimeout(() => {
+    if (fenetre && !fenetre.isDestroyed() && !fenetre.isVisible()) fenetre.show();
+  }, 5000);
+  fenetre.once("show", () => clearTimeout(filet));
   fenetre.on("close", enregistrerEtatFenetre);
   fenetre.on("closed", () => {
     fenetre = null;
@@ -218,7 +230,20 @@ if (!app.requestSingleInstanceLock()) {
     });
   });
 
+  // Windows (V3, 2026-12-11) : relancée juste après sa fermeture, l'app ne s'ouvrait pas. Le
+  // processus précédent, encore en train de se fermer, gardait le verrou « une seule instance » :
+  // la relance lui passait la main puis se fermait, sans fenêtre. On rend le verrou dès le début
+  // de la fermeture, pour que la relance démarre normalement.
+  app.on("before-quit", () => {
+    enFermeture = true;
+    app.releaseSingleInstanceLock();
+  });
+
   app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") app.quit();
+    if (process.platform !== "darwin") {
+      enFermeture = true;
+      app.releaseSingleInstanceLock();
+      app.quit();
+    }
   });
 }

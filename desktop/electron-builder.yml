@@ -21,11 +21,21 @@ files:
   - hors-ligne.html
   - package.json
 
-# Pas de signature (compte Apple/certificat Windows non requis pour cette phase).
+# macOS : signature « ad hoc » (sans compte Apple Developer). Sans elle, un Mac à puce Apple
+# affiche « DeEplan est endommagé » (1.0.1). Avec elle, macOS affiche l'avertissement ordinaire
+# d'une app non notarisée, que l'on passe par Réglages Système → Confidentialité et sécurité
+# → « Ouvrir quand même ». Pas de « hardened runtime » : il ne sert qu'à la notarisation et, en
+# ad hoc, empêcherait Electron de charger ses propres bibliothèques.
+# Deux versions : puce Apple (arm64) et Intel (x64). Windows : pas de certificat pour l'instant.
 mac:
-  target: dmg
+  target:
+    - target: dmg
+      arch: [arm64, x64]
   category: public.app-category.productivity
-  identity: null
+  identity: "-"
+  hardenedRuntime: false
+  notarize: false
+  artifactName: ${productName}-${version}-${arch}.${ext}
 
 win:
   target: nsis
