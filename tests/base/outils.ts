@@ -31,7 +31,9 @@ export function migrationsPosterieures(): string[] {
 export async function creerBase(): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(ENVIRONNEMENT_SUPABASE);
-  await db.exec(readFileSync(join(SUPABASE, "schema", "schema-complet.sql"), "utf8"));
+  await db.exec(
+    readFileSync(join(SUPABASE, "schema", "schema-complet.sql"), "utf8"),
+  );
   for (const fichier of migrationsPosterieures()) {
     await db.exec(readFileSync(join(SUPABASE, "migrations", fichier), "utf8"));
   }
@@ -47,7 +49,9 @@ export async function en<T = Record<string, unknown>>(
   params: unknown[] = [],
 ): Promise<T[]> {
   return db.transaction(async (tx) => {
-    await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [utilisateur ?? ""]);
+    await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [
+      utilisateur ?? "",
+    ]);
     await tx.exec(`set local role ${utilisateur ? "authenticated" : "anon"}`);
     return (await tx.query<T>(sql, params)).rows;
   });
@@ -110,4 +114,23 @@ export async function preparerDeuxDepartements(db: PGlite): Promise<void> {
     "insert into star_sections (star_id, section_id) values ($1, $3), ($2, $4)",
     [ID.starA, ID.starB, ID.sectionA, ID.sectionB],
   );
+}
+
+/**
+ * Fixe le « jour courant » vu par la période de saisie des disponibilités (V5), qui sinon suit
+ * l'horloge réelle. Base temporaire seulement : redéfinit la valeur par défaut de la fonction.
+ */
+export async function simulerAujourdhui(
+  db: PGlite,
+  jour: string,
+): Promise<void> {
+  await db.exec(`
+    create or replace function public.dispos_periode_ouverte(
+      p_date date, p_aujourdhui date default '${jour}'::date
+    ) returns boolean language sql immutable set search_path to '' as $f$
+      select p_aujourdhui between
+        (date_trunc('month', p_date) - interval '1 month')::date + 23
+        and date_trunc('month', p_date)::date + 4;
+    $f$;
+  `);
 }

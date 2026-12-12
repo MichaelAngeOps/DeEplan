@@ -5,6 +5,11 @@ import { Banner, Button, Legend, MonthNavigator } from "@/components/ui";
 import { enregistrerDisponibilites } from "@/lib/actions/disponibilites";
 import type { DisposMap } from "@/lib/data/disponibilites";
 import { aujourdhuiISO, libelleMois } from "@/lib/dates";
+import {
+  JOUR_FERMETURE,
+  moisEnSaisie,
+  saisieOuverte,
+} from "@/lib/dispos-periode";
 import type { StatutDisponibilite } from "@/types/domain";
 import { MoisCalendrier } from "./MoisCalendrier";
 
@@ -32,15 +37,26 @@ export function DisponibilitesClient({
   joursAvecShift: string[];
   moisEditables: { annee: number; mois: number }[];
 }) {
-  const [index, setIndex] = useState(0);
+  const aujourdhui = aujourdhuiISO();
+  // On ouvre sur le mois en période de saisie, s'il est affiché.
+  const [index, setIndex] = useState(() => {
+    const enSaisie = moisEnSaisie(aujourdhui);
+    const i = enSaisie
+      ? moisEditables.findIndex(
+          (m) => m.annee === enSaisie.annee && m.mois === enSaisie.mois,
+        )
+      : -1;
+    return Math.max(0, i);
+  });
   const [modifs, setModifs] = useState<Record<string, EtatJour>>({});
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState(false);
   const [succes, setSucces] = useState(false);
 
-  const aujourdhui = aujourdhuiISO();
   const shiftSet = useMemo(() => new Set(joursAvecShift), [joursAvecShift]);
   const { annee, mois } = moisEditables[index];
+  // V5 : hors période, consultation seule, sans message particulier (décision de l'ingénieur principal).
+  const ouvert = saisieOuverte(annee, mois, aujourdhui);
 
   const etatOriginal = (dateISO: string): EtatJour => dispos[dateISO] ?? null;
   const etatDuJour = (dateISO: string): EtatJour =>
@@ -78,7 +94,9 @@ export function DisponibilitesClient({
     setSucces(false);
     setModifs((prev) => ({
       ...prev,
-      [dateISO]: suivant(dateISO in prev ? prev[dateISO] : etatOriginal(dateISO)),
+      [dateISO]: suivant(
+        dateISO in prev ? prev[dateISO] : etatOriginal(dateISO),
+      ),
     }));
   }
 
@@ -102,8 +120,9 @@ export function DisponibilitesClient({
         Mes disponibilités
       </h2>
       <p className="mt-1 text-caption text-ink-48">
-        Sélectionnez vos disponibilités pour {libelleMois(annee, mois)}. Cliquez
-        sur une date pour basculer disponible / indisponible.
+        {ouvert
+          ? `Sélectionnez vos disponibilités pour ${libelleMois(annee, mois)}, jusqu'au ${JOUR_FERMETURE} ${libelleMois(annee, mois).split(" ")[0]}. Cliquez sur une date pour basculer disponible / indisponible.`
+          : `Vos disponibilités pour ${libelleMois(annee, mois)}.`}
       </p>
 
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -111,7 +130,9 @@ export function DisponibilitesClient({
           size="sm"
           label={libelleMois(annee, mois)}
           onPrev={() => setIndex((i) => Math.max(0, i - 1))}
-          onNext={() => setIndex((i) => Math.min(moisEditables.length - 1, i + 1))}
+          onNext={() =>
+            setIndex((i) => Math.min(moisEditables.length - 1, i + 1))
+          }
           prevDisabled={index === 0}
           nextDisabled={index === moisEditables.length - 1}
         />
@@ -124,6 +145,7 @@ export function DisponibilitesClient({
           mois={mois}
           etatDuJour={etatDuJour}
           jourEditable={(dateISO) => dateISO >= aujourdhui}
+          verrouille={!ouvert}
           aShift={(dateISO) => shiftSet.has(dateISO)}
           onJourClick={cliquerJour}
         />
@@ -155,17 +177,23 @@ export function DisponibilitesClient({
         </p>
       )}
 
-      <div className="mt-5 flex items-center gap-3">
-        <Button onClick={enregistrer} disabled={chargement || changements.length === 0}>
-          {chargement ? "Enregistrement…" : "Enregistrer mes disponibilités"}
-        </Button>
-        {changements.length > 0 && (
-          <span className="text-fine text-ink-48">
-            {changements.length} modification{changements.length > 1 ? "s" : ""} non
-            enregistrée{changements.length > 1 ? "s" : ""}
-          </span>
-        )}
-      </div>
+      {ouvert && (
+        <div className="mt-5 flex items-center gap-3">
+          <Button
+            onClick={enregistrer}
+            disabled={chargement || changements.length === 0}
+          >
+            {chargement ? "Enregistrement…" : "Enregistrer mes disponibilités"}
+          </Button>
+          {changements.length > 0 && (
+            <span className="text-fine text-ink-48">
+              {changements.length} modification
+              {changements.length > 1 ? "s" : ""} non enregistrée
+              {changements.length > 1 ? "s" : ""}
+            </span>
+          )}
+        </div>
+      )}
     </>
   );
 }

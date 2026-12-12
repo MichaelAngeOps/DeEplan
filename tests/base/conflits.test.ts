@@ -1,7 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { messageConflit } from "@/lib/planning-shared";
-import { creerBase, en, ID, preparerDeuxDepartements } from "./outils";
+import {
+  creerBase,
+  en,
+  ID,
+  preparerDeuxDepartements,
+  simulerAujourdhui,
+} from "./outils";
 
 const JOUR = "2099-03-10";
 const AUTRE_JOUR = "2099-03-11";
@@ -18,7 +24,12 @@ describe("notification de conflit au responsable", () => {
       [star, date, statut],
     );
 
-  async function shift(star: string, poste: string, cree_par: string, date: string = JOUR) {
+  async function shift(
+    star: string,
+    poste: string,
+    cree_par: string,
+    date: string = JOUR,
+  ) {
     await db.query(
       `insert into disponibilites (star_id, date, statut) values ($1, $2, 'disponible')
        on conflict (star_id, date) do update set statut = 'disponible'`,
@@ -42,10 +53,13 @@ describe("notification de conflit au responsable", () => {
   beforeAll(async () => {
     db = await creerBase();
     await preparerDeuxDepartements(db);
+    await simulerAujourdhui(db, "2099-03-01"); // saisie de mars ouverte (V5)
   });
   afterAll(() => db.close());
   beforeEach(async () => {
-    await db.exec("delete from notifications; delete from plannings; delete from disponibilites;");
+    await db.exec(
+      "delete from notifications; delete from plannings; delete from disponibilites;",
+    );
   });
 
   it("prévient le responsable, avec le jour, le poste, le star et le lien", async () => {
@@ -118,25 +132,26 @@ describe("notification de conflit au responsable", () => {
   });
 
   it("prévient chaque responsable d'un star présent dans deux départements", async () => {
-    await db.query("insert into star_sections (star_id, section_id) values ($1, $2)", [
-      ID.starA,
-      ID.sectionB,
-    ]);
+    await db.query(
+      "insert into star_sections (star_id, section_id) values ($1, $2)",
+      [ID.starA, ID.sectionB],
+    );
     await shift(ID.starA, ID.posteA, ID.respA);
     await shift(ID.starA, ID.posteB, ID.respB);
     await declarer(JOUR, "indisponible");
     expect(await conflits(ID.respA)).toHaveLength(1);
     expect(await conflits(ID.respB)).toHaveLength(1);
-    await db.query("delete from star_sections where star_id = $1 and section_id = $2", [
-      ID.starA,
-      ID.sectionB,
-    ]);
+    await db.query(
+      "delete from star_sections where star_id = $1 and section_id = $2",
+      [ID.starA, ID.sectionB],
+    );
   });
 
   it("n'est lisible que par le responsable destinataire", async () => {
     await shift(ID.starA, ID.posteA, ID.respA);
     await declarer(JOUR, "indisponible");
-    const lire = (u: string) => en(db, u, "select id from notifications where type = 'conflit_dispo'");
+    const lire = (u: string) =>
+      en(db, u, "select id from notifications where type = 'conflit_dispo'");
     expect(await lire(ID.respA)).toHaveLength(1);
     expect(await lire(ID.starA)).toEqual([]);
     expect(await lire(ID.respB)).toEqual([]);

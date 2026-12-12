@@ -26,6 +26,7 @@ export function MoisCalendrier({
   jourEditable,
   aShift,
   onJourClick,
+  verrouille = false,
 }: {
   annee: number;
   mois: number;
@@ -33,6 +34,8 @@ export function MoisCalendrier({
   jourEditable: (dateISO: string) => boolean;
   aShift: (dateISO: string) => boolean;
   onJourClick: (dateISO: string) => void;
+  /** Consultation seule (tableau fermé, V5) : rien n'est cliquable, rien n'est grisé. */
+  verrouille?: boolean;
 }) {
   const nbJours = joursDansMois(annee, mois);
   const decalage = decalagePremierJour(annee, mois);
@@ -71,7 +74,7 @@ export function MoisCalendrier({
             <button
               key={dateISO}
               type="button"
-              disabled={!editable}
+              disabled={!editable || verrouille}
               onClick={() => onJourClick(dateISO)}
               aria-label={`${jour} — ${
                 etat === "disponible"
@@ -83,9 +86,11 @@ export function MoisCalendrier({
               className={cn(
                 "relative min-h-[38px] rounded-sm border px-1 py-2 text-center transition-colors duration-fast ease-smooth",
                 CELLULE[cle],
-                editable
-                  ? "cursor-pointer hover:border-accent"
-                  : "cursor-not-allowed opacity-40",
+                !editable
+                  ? "cursor-not-allowed opacity-40"
+                  : verrouille
+                    ? "cursor-default"
+                    : "cursor-pointer hover:border-accent",
               )}
             >
               <span className="text-[11.5px] font-semibold">{jour}</span>

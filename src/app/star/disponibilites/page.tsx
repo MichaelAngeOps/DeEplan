@@ -2,13 +2,19 @@ import { Banner } from "@/components/ui";
 import { DisponibilitesClient } from "@/components/disponibilites/DisponibilitesClient";
 import { journaliserErreur } from "@/lib/journal";
 import { getUser } from "@/lib/auth";
-import { getDisponibilites, getJoursAvecShift } from "@/lib/data/disponibilites";
+import {
+  getDisponibilites,
+  getJoursAvecShift,
+} from "@/lib/data/disponibilites";
 import { moisCourant, moisDecale, premierDuMois } from "@/lib/dates";
 
 export const metadata = { title: "Mes disponibilités — DeEplan" };
 
-/** Mois éditables : le mois courant + les 2 suivants. */
-const NB_MOIS = 3;
+/**
+ * Mois affichés : le mois courant et le suivant. Seul le mois en période de saisie (du 24 du mois
+ * précédent au 5, V5) est modifiable ; le suivant est le seul qui puisse l'être à partir du 24.
+ */
+const NB_MOIS = 2;
 
 export default async function DisponibilitesPage() {
   const user = await getUser();
