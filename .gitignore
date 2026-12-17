@@ -4,6 +4,7 @@
 /node_modules
 /desktop/node_modules
 /desktop/dist
+/mobile/node_modules
 /.pnp
 .pnp.*
 .yarn/*

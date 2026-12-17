@@ -1,0 +1,24 @@
+{
+  "name": "deeplan-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Applications Android et iOS de DeEplan (Capacitor)",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "sync": "cap sync && node scripts/adresse-hors-ligne.js",
+    "essai": "node tests/emulateur.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}

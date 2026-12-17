@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { pontMobile, RETOUR_CONNEXION_APP } from "@/lib/app-mobile";
 import { createClient } from "@/lib/supabase/client";
 
 /** Bouton « Continuer avec Google » (OAuth Supabase). */
@@ -11,6 +12,24 @@ export function GoogleButton({ suite }: { suite?: string | null }) {
   async function connecter() {
     setChargement(true);
     setErreur(null);
+
+    const pont = pontMobile();
+    if (pont) {
+      const { data, error } = await createClient().auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: RETOUR_CONNEXION_APP, skipBrowserRedirect: true },
+      });
+      try {
+        if (error || !data.url) throw error;
+        await pont.Plugins.Browser.open({ url: data.url });
+      } catch {
+        setErreur("Connexion Google indisponible pour le moment.");
+      }
+      // L'app reste derrière le navigateur : le bouton doit resservir si la connexion est abandonnée.
+      setChargement(false);
+      return;
+    }
+
     const redirectTo = new URL("/auth/callback", window.location.origin);
     if (suite) redirectTo.searchParams.set("next", "/apres-login");
     const { error } = await createClient().auth.signInWithOAuth({

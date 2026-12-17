@@ -8,6 +8,7 @@ import {
   chargerPartageFormulaire,
   supprimerFormulaireFerme,
 } from "@/lib/actions/formulaires";
+import { partageAnnule, partagerFichierApp, pontMobile } from "@/lib/app-mobile";
 import { definitionPdf, nomFichierPdf } from "@/lib/formulaires-pdf";
 import { titreConfirmeCorrespond } from "@/lib/formulaires-shared";
 
@@ -68,7 +69,22 @@ export function ActionsFormulaireFerme({
     setInfo(null);
   }
 
+  /** Apps Android et iOS : pas de téléchargement, le partage du téléphone permet d'enregistrer. */
+  async function partagerDansApp(pont: NonNullable<ReturnType<typeof pontMobile>>) {
+    reinitialiser();
+    setEnCours("partage");
+    const f = await obtenirFichier();
+    try {
+      if (f) await partagerFichierApp(pont, f, titre);
+    } catch (e) {
+      if (!partageAnnule(e)) setErreur("Le partage a échoué. Réessayez.");
+    }
+    setEnCours(null);
+  }
+
   async function surTelechargement() {
+    const pont = pontMobile();
+    if (pont) return partagerDansApp(pont);
     reinitialiser();
     setEnCours("telechargement");
     const f = await obtenirFichier();
@@ -77,6 +93,8 @@ export function ActionsFormulaireFerme({
   }
 
   async function surPartage() {
+    const pont = pontMobile();
+    if (pont) return partagerDansApp(pont);
     reinitialiser();
     const essai = new File([""], "essai.pdf", { type: "application/pdf" });
     if (!navigator.canShare?.({ files: [essai] })) {

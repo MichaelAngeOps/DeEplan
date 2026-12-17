@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Share2 } from "lucide-react";
 import { Button } from "@/components/ui";
 import { annulerEchange, creerEchange } from "@/lib/actions/echanges";
+import { pontMobile, partageAnnule } from "@/lib/app-mobile";
 import { texteInvitation } from "@/lib/echanges-shared";
 
 /**
@@ -31,12 +32,14 @@ export function DonnerShift({
   async function partager(id: string) {
     const url = `${window.location.origin}/echange/${id}`;
     const text = texteInvitation(jourLisible, posteNom);
-    if (typeof navigator.share === "function") {
+    const invitation = { title: "Shift à donner", text, url };
+    const pont = pontMobile();
+    if (pont || typeof navigator.share === "function") {
       try {
-        await navigator.share({ title: "Shift à donner", text, url });
+        await (pont ? pont.Plugins.Share.share(invitation) : navigator.share(invitation));
         return;
       } catch (e) {
-        if ((e as { name?: string }).name === "AbortError") return; // partage fermé
+        if (partageAnnule(e)) return;
       }
     }
     setLienAffiche(url);

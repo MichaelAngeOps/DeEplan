@@ -15,5 +15,7 @@ export default defineConfig([
     "maquette/**",
     // Coquille Electron en CommonJS, hors code applicatif Next.js.
     "desktop/**",
+    // Applications Android et iOS (Capacitor), projet à part.
+    "mobile/**",
   ]),
 ]);
