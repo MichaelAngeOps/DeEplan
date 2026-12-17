@@ -42,7 +42,8 @@ export function demarrerFauxSupabase() {
       etat.dernierCode = randomUUID();
       connexions.set(etat.dernierCode, { retour: url.searchParams.get("redirect_to"), defi: url.searchParams.get("code_challenge") });
       res.writeHead(200, { "content-type": "text/html" });
-      return res.end("<h1>Connexion Google (essai)</h1>");
+      return res.end(`<meta name="viewport" content="width=device-width"><h1>Connexion Google (essai)</h1>
+<a style="font-size:24px" href="${url.searchParams.get("redirect_to")}?code=${etat.dernierCode}">Accepter</a>`);
     }
     if (url.pathname === "/auth/v1/token") {
       const { auth_code, code_verifier } = JSON.parse(recu);

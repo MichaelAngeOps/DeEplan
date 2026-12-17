@@ -2,3 +2,5 @@ node_modules/
 captures/
 apk/
 *.apk
+build/
+essai/

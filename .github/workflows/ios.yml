@@ -1,0 +1,77 @@
+name: Mobile (iOS)
+
+# Construit l'app iOS pour simulateur et l'essaie sur un iPhone simulé, avec un faux Supabase.
+# Aucun secret ni signature : cette version ne s'installe pas sur un vrai iPhone.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Site d'essai (faux Supabase)
+        run: npm ci && npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://localhost:54399
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: cle-factice
+
+      - name: App pour simulateur
+        working-directory: mobile
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          npm ci
+          npm run sync
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning: .*App/|BUILD" || exit 1
+          mkdir -p apk essai
+          PRODUIT=build/Build/Products/Debug-iphonesimulator/App.app
+          ditto -c -k --keepParent "$PRODUIT" apk/DeEplan-simulateur-ios.zip
+          # Même app, réglée sur le site d'essai de cette machine.
+          cp -R "$PRODUIT" essai/App.app
+          DEEPLAN_URL=http://localhost:3107 npm run sync
+          cp ios/App/App/capacitor.config.json essai/App.app/
+          cp ios/App/App/public/index.html essai/App.app/public/
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" essai/App.app/Info.plist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeEplan-ios-simulateur
+          path: mobile/apk/DeEplan-simulateur-ios.zip
+
+      - name: Essai sur simulateur
+        working-directory: mobile
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          export PATH="$HOME/.maestro/bin:$PATH" MAESTRO_CLI_NO_ANALYTICS=1
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" essai/App.app
+          node tests/simulateur.mjs
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-simulateur
+          path: mobile/captures
+          if-no-files-found: ignore

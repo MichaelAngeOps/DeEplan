@@ -13,5 +13,9 @@ module.exports = {
     cleartext: url.startsWith("http://localhost"),
     errorPath: "index.html", // premier lancement sans réseau : le site n'a encore rien en mémoire
   },
+  ios: {
+    contentInset: "always", // le site reste sous l'heure et au-dessus de la barre d'accueil
+    limitsNavigationsToAppBoundDomains: true, // avec WKAppBoundDomains (Info.plist) : mode hors ligne
+  },
   plugins: { SystemBars: { style: "LIGHT" } }, // le site a un fond clair : icônes du système foncées
 };
