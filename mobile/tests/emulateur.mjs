@@ -76,7 +76,9 @@ try {
   await dansPage(`location.href = "/login"`);
   await attendre("bouton Google", () => texteVisible("Continuer avec Google"));
   verifier("pont de l'app présent", await dansPage("window.Capacitor.isNativePlatform() && !!window.Capacitor.Plugins.Browser"));
-  capture("2-connexion");
+  await pause(1000); capture("2-connexion");
+  const barres = adb("shell", "dumpsys", "window").match(/mSystemBarsAppearance=[^\n]*|apr=[^\n]*LIGHT_STATUS[^\n]*/)?.[0] ?? "";
+  verifier("heure et batterie en foncé sur fond clair", /LIGHT_STATUS/.test(adb("shell", "dumpsys", "window", "displays") + barres));
   await cliquer("Continuer avec Google");
   await attendre("navigateur ouvert", () => !premierPlan().includes(`${APP}/`));
   verifier("la connexion s'ouvre hors de l'app", true, premierPlan());
@@ -147,7 +149,7 @@ try {
   echecs++;
   console.log("  ECHEC", e.message);
   try { capture("echec"); console.log("premier plan :", premierPlan()); console.log("page :", await dansPage(`location.href + "\\n" + document.body.innerText.slice(0, 400)`)); } catch { /* app fermée */ }
-  try { console.log(adb("logcat", "-d", "-t", "60", "-s", "Capacitor:*", "Capacitor/Console:*", "AndroidRuntime:E", "chromium:*")); } catch { /* sans journal */ }
+  try { console.log(adb("logcat", "-d", "-t", "3000").split("\n").filter((l) => /Capacitor|AndroidRuntime|chromium/.test(l)).slice(-60).join("\n")); } catch { /* sans journal */ }
 } finally {
   site.kill("SIGKILL");
   supabase.arreter();

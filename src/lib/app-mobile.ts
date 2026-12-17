@@ -59,15 +59,10 @@ export const RETOUR_CONNEXION_APP = "com.deeplan.app://auth/callback";
  * n'importe quelle app du téléphone peut en envoyer une.
  */
 export function cheminRetourConnexion(url: string): string | null {
-  let recue: URL;
-  try {
-    recue = new URL(url);
-  } catch {
-    return null;
-  }
-  if (`${recue.protocol}//${recue.host}${recue.pathname}` !== RETOUR_CONNEXION_APP)
-    return null;
-  const code = recue.searchParams.get("code");
+  // Découpé à la main : avant Chrome 130, `new URL` lit mal une adresse qui n'est pas en http(s).
+  const [adresse, parametres = ""] = url.split("#")[0].split("?", 2);
+  if (adresse !== RETOUR_CONNEXION_APP) return null;
+  const code = new URLSearchParams(parametres).get("code");
   // Sans code (connexion refusée) : /auth/callback affiche l'erreur sur la page de connexion.
   return code ? `/auth/callback?code=${encodeURIComponent(code)}` : "/auth/callback";
 }
