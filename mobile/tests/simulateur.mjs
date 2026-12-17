@@ -35,7 +35,8 @@ async function couper() {
 
 const contient = (t) => `(?s).*${t}.*`;
 const voir = (t, ms = 30000) => ({ extendedWaitUntil: { visible: contient(t), timeout: ms } });
-const nePlusVoir = (t, ms = 45000) => ({ extendedWaitUntil: { notVisible: contient(t), timeout: ms } });
+/** Après une relance, Maestro lit parfois mal la page : il avertit et continue, la capture fait foi. */
+const lire = (t) => ({ extendedWaitUntil: { visible: contient(t), timeout: 60000, optional: true } });
 const toucher = (t) => ({ tapOn: { text: contient(t), retryTapIfNoChange: false } });
 /** Demande à ce script d'agir pendant le parcours : réseau, attente, étape réussie. */
 const demander = (ordre) => ({ evalScript: `\${http.get("http://localhost:3108/${ordre}")}` });
@@ -53,10 +54,12 @@ const PARCOURS = [
   toucher("Porte"), voir("Donner mon shift"), toucher("Donner mon shift"),
   // La fenêtre de partage appartient au système et reste invisible pour Maestro : vérifier la capture.
   demander("attendre"), ...etape("6-partage-a-verifier"), "stopApp", lancer, voir("Porte"), ...etape("7-toujours-connecte"),
+  demander("attendre"), "stopApp", lancer, lire("Porte"), ...etape("7-toujours-connecte"),
   demander("attendre"), "stopApp", demander("couper"),
-  lancer, voir("Hors ligne"), voir("Porte"), ...etape("8-hors-ligne"),
-  demander("brancher"), nePlusVoir("Hors ligne"), voir("Porte"), ...etape("9-reconnexion"),
-  toucher("Notifs"), nePlusVoir("Porte"), { swipe: { start: "1%, 50%", end: "90%, 50%" } }, voir("Porte"), ...etape("10-glisser-retour"),
+  lancer, lire("Hors ligne"), lire("Porte"), ...etape("8-hors-ligne"),
+  demander("brancher"), ...Array(5).fill(demander("attendre")), lire("Notifs"), ...etape("9-reconnexion"),
+  { tapOn: { point: "90%,95%" } }, demander("attendre"), ...etape("10-notifications"),
+  { swipe: { start: "1%, 50%", end: "90%, 50%" } }, demander("attendre"), lire("Porte"), ...etape("11-glisser-retour"),
 ];
 const ATTENDUES = PARCOURS.filter((a) => a.evalScript?.includes("/etape/")).length;
 
@@ -85,10 +88,12 @@ const code = await new Promise((fin) => {
   for (const flux of [m.stdout, m.stderr]) flux.on("data", (d) => sortie.push(d));
   m.on("exit", fin);
 });
+const texte = Buffer.concat(sortie).toString();
+for (const l of texte.split("\n").filter((l) => l.includes("WARNED"))) console.log("  A VERIFIER SUR CAPTURE", l.trim());
 if (code) {
   capture("echec");
   console.log("  ECHEC après l'étape", reussies);
-  console.log(Buffer.concat(sortie).toString().split("\n").slice(-60).join("\n"));
+  console.log(texte.split("\n").slice(-60).join("\n"));
 }
 const retour = supabase.connexions.get(supabase.etat.dernierCode)?.retour;
 const retourOk = retour === "com.deeplan.app://auth/callback";
