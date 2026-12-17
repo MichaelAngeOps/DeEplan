@@ -45,6 +45,14 @@ export async function proxy(request: NextRequest) {
     return redirect;
   }
 
+  // Déjà connecté : la page d'accueil (« Se connecter ») n'a pas lieu d'être. C'est aussi la première
+  // page des applications ; sans cela, on s'y croirait déconnecté à chaque ouverture.
+  if (user && request.nextUrl.pathname === "/") {
+    const redirect = NextResponse.redirect(new URL("/apres-login", request.url));
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    return redirect;
+  }
+
   return response;
 }
 
