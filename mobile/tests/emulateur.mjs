@@ -50,7 +50,12 @@ async function dansPage(expression) {
 const texteVisible = (t) => dansPage(`document.body.innerText.includes(${JSON.stringify(t)})`);
 const cliquer = (t) => dansPage(`(() => { const b = [...document.querySelectorAll("button, a")].find((e) => e.innerText.trim().startsWith(${JSON.stringify(t)})); b?.click(); return !!b; })()`);
 const lancer = () => adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
-const fermer = () => adb("shell", "am", "force-stop", APP);
+/** Comme un utilisateur : retour à l'accueil du téléphone, puis fermeture de l'app. */
+async function fermer() {
+  adb("shell", "input", "keyevent", "KEYCODE_HOME");
+  await pause(1500);
+  adb("shell", "am", "force-stop", APP);
+}
 
 // Les adresses « localhost » du téléphone mènent à cette machine : couper ce lien, c'est couper le réseau.
 const brancher = () => [PORT, PORT_SUPABASE].forEach((p) => adb("reverse", `tcp:${p}`, `tcp:${p}`));
@@ -61,6 +66,9 @@ const site = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start"
 try {
   await attendre("site", async () => (await fetch(`${BASE}/manifest.json`)).ok);
   adb("install", "-r", process.env.APK);
+  // Chrome sans son écran d'accueil, pour voir la page de connexion demandée par l'app.
+  adb("shell", "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line");
+  adb("shell", "am", "set-debug-app", "--persistent", "com.android.chrome");
 
   console.log("\n# Premier lancement sans réseau");
   couper(); lancer();
@@ -83,7 +91,7 @@ try {
   await attendre("navigateur ouvert", () => !premierPlan().includes(`${APP}/`));
   verifier("la connexion s'ouvre hors de l'app", true, premierPlan());
   // Le navigateur de l'émulateur affiche d'abord ses écrans d'accueil : on demande la page à sa place.
-  const url = await attendre("demande", async () => supabase.etat.dernierCode, 8000).catch(() => null);
+  const url = await attendre("demande", async () => supabase.etat.dernierCode, 25000).catch(() => null);
   if (url) verifier("adresse de retour : l'app", supabase.connexions.get(url).retour === "com.deeplan.app://auth/callback");
   else console.log("  (navigateur de l'émulateur resté sur son écran d'accueil)");
   supabase.etat.dernierCode ??= "essai";
@@ -126,8 +134,7 @@ try {
 
   console.log("\n# Hors ligne");
   await attendre("copie prête", () => dansPage(`(async () => !!localStorage.getItem("deeplan.copie-hors-ligne.star") && !!(await caches.match("/hors-ligne")))()`));
-  await pause(2000); // les témoins de session sont écrits sur le disque
-  fermer(); couper(); lancer();
+  await fermer(); couper(); lancer();
   await attendre("calendrier hors ligne", () => dansPage(`document.body.innerText.includes("Hors ligne") && document.body.innerText.includes("Porte")`));
   verifier("calendrier affiché au lancement", true);
   await pause(800); capture("5-hors-ligne");
@@ -136,12 +143,12 @@ try {
   verifier("reconnexion automatique", true);
 
   console.log("\n# Session et sortie");
-  fermer(); lancer();
+  await fermer(); lancer();
   await attendre("app relancée", () => dansPage(`location.origin === ${JSON.stringify(BASE)} && document.readyState === "complete"`));
   await dansPage(`location.href = "/star/calendrier"`);
   await attendre("toujours connecté", () => dansPage(`location.pathname === "/star/calendrier" && document.body.innerText.includes("Porte")`));
   verifier("toujours connecté après fermeture", true);
-  fermer(); lancer(); await attendre("accueil", () => dansPage(`document.readyState === "complete"`)); await pause(2000);
+  await fermer(); lancer(); await attendre("accueil", () => dansPage(`document.readyState === "complete"`)); await pause(2000);
   adb("shell", "input", "keyevent", "KEYCODE_BACK");
   await attendre("arrière-plan", () => !premierPlan().includes(`${APP}/`), 8000);
   verifier("retour sur la première page : quitte l'app", true);
