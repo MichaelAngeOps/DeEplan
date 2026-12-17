@@ -69,7 +69,7 @@ describe("notification de conflit au responsable", () => {
     expect(reste).toEqual([]);
     expect(n.utilisateur_id).toBe(ID.respA);
     expect(n.contenu).toBe(messageConflit(JOUR, "Poste A", "Compte Test"));
-    expect(n.lien).toBe("/responsable/dashboard");
+    expect(n.lien).toBe(`/responsable/planning?mois=${JOUR.slice(0, 7)}`);
   });
 
   it("prévient aussi quand le star n'avait pas encore de ligne ce jour-là", async () => {

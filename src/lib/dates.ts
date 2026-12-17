@@ -127,3 +127,11 @@ export function jourSemaine(dateISO: string): number {
 export function estDimanche(dateISO: string): boolean {
   return jourSemaine(dateISO) === 0;
 }
+
+/** `n` jours ISO consécutifs à partir de `dateISO` inclus. */
+export function joursSuivants(dateISO: string, n: number): string[] {
+  const debut = Date.parse(`${dateISO}T12:00:00Z`);
+  return Array.from({ length: n }, (_, i) =>
+    new Date(debut + i * 86_400_000).toISOString().slice(0, 10),
+  );
+}

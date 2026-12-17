@@ -1,61 +1,88 @@
 // Serveur uniquement (dépend de @/lib/supabase/server).
 import { cache } from "react";
+import { journaliserErreur } from "@/lib/journal";
 import { lireTout } from "@/lib/supabase/pagination";
 import { createClient } from "@/lib/supabase/server";
 import { aujourdhuiISO } from "@/lib/dates";
 import { shiftsSansSection } from "@/lib/planning-shared";
 import type { StatutShift } from "@/types/domain";
 
-export interface ShiftDuJour {
+/** Ce qu'il faut pour savoir qui sert, où et quand (aussi gardé hors ligne). */
+export interface StarDeService {
   id: string;
   starNom: string | null;
   posteNom: string;
   sectionNom: string;
   heureDebut: string | null;
   heureFin: string | null;
+}
+
+export interface ShiftDuJour extends StarDeService {
   statut: StatutShift;
+}
+
+/** Shifts du département du jour `du` au jour `au` inclus, triés par section puis poste. */
+async function lireShiftsParJour(departementId: string, du: string, au: string) {
+  const supabase = await createClient();
+  const lignes = await lireTout((de, a) =>
+    supabase
+      .from("plannings")
+      .select(
+        "id, date, statut, heure_debut, heure_fin, utilisateurs!plannings_star_id_fkey ( prenom, nom ), postes!inner ( nom, sections!inner ( nom, departement_id ) )",
+      )
+      .gte("date", du)
+      .lte("date", au)
+      .eq("postes.sections.departement_id", departementId)
+      .order("id")
+      .range(de, a),
+  ).catch(() => {
+    throw new Error("Chargement des shifts du jour impossible.");
+  });
+
+  return lignes
+    .map((r) => {
+      const u = r.utilisateurs as { prenom: string; nom: string } | null;
+      const p = r.postes as unknown as { nom: string; sections: { nom: string } };
+      return {
+        date: r.date,
+        id: r.id,
+        starNom: u ? `${u.prenom} ${u.nom}`.trim() : null,
+        posteNom: p.nom,
+        sectionNom: p.sections.nom,
+        heureDebut: r.heure_debut,
+        heureFin: r.heure_fin,
+        statut: r.statut as StatutShift,
+      };
+    })
+    .sort((a, b) =>
+      `${a.sectionNom} ${a.posteNom}`.localeCompare(`${b.sectionNom} ${b.posteNom}`, "fr"),
+    );
 }
 
 /** Shifts d'un jour donné dans le département (dashboard « Stars de service »). */
 export const getShiftsDuJour = cache(
-  async (departementId: string, dateISO: string): Promise<ShiftDuJour[]> => {
-    const supabase = await createClient();
-
-    const { data, error } = await supabase
-      .from("plannings")
-      .select(
-        "id, statut, heure_debut, heure_fin, utilisateurs!plannings_star_id_fkey ( prenom, nom ), postes!inner ( nom, sections!inner ( nom, departement_id ) )",
-      )
-      .eq("date", dateISO)
-      .eq("postes.sections.departement_id", departementId);
-
-    if (error) throw new Error("Chargement des shifts du jour impossible.");
-
-    return (data ?? [])
-      .map((r) => {
-        const u = r.utilisateurs as { prenom: string; nom: string } | null;
-        const p = r.postes as unknown as {
-          nom: string;
-          sections: { nom: string };
-        };
-        return {
-          id: r.id,
-          starNom: u ? `${u.prenom} ${u.nom}`.trim() : null,
-          posteNom: p.nom,
-          sectionNom: p.sections.nom,
-          heureDebut: r.heure_debut,
-          heureFin: r.heure_fin,
-          statut: r.statut as StatutShift,
-        };
-      })
-      .sort((a, b) =>
-        `${a.sectionNom} ${a.posteNom}`.localeCompare(
-          `${b.sectionNom} ${b.posteNom}`,
-          "fr",
-        ),
-      );
-  },
+  async (departementId: string, dateISO: string): Promise<ShiftDuJour[]> =>
+    lireShiftsParJour(departementId, dateISO, dateISO),
 );
+
+/** Stars de service par jour, sans le statut, pour la copie hors ligne du responsable. */
+export async function getStarsDeServiceParJour(
+  departementId: string,
+  du: string,
+  au: string,
+): Promise<Record<string, StarDeService[]>> {
+  const parJour: Record<string, StarDeService[]> = {};
+  for (const s of await lireShiftsParJour(departementId, du, au))
+    (parJour[s.date] ??= []).push({
+      id: s.id,
+      starNom: s.starNom,
+      posteNom: s.posteNom,
+      sectionNom: s.sectionNom,
+      heureDebut: s.heureDebut,
+      heureFin: s.heureFin,
+    });
+  return parJour;
+}
 
 export interface ConflitDispo {
   planningId: string;
@@ -228,5 +255,25 @@ export const getShiftsAReattribuer = cache(
     });
 
     return shiftsSansSection(shifts, liens);
+  },
+);
+
+/**
+ * Alertes sans notification en base (statuts à confirmer, shifts à réattribuer), comptées dans la
+ * pastille « Notifications ». Un conflit de disponibilité a déjà sa notification. 0 en cas d'échec :
+ * la page affiche sa propre erreur.
+ */
+export const getNbAlertesARegler = cache(
+  async (departementId: string): Promise<number> => {
+    try {
+      const [aConfirmer, aReattribuer] = await Promise.all([
+        getShiftsAConfirmer(departementId),
+        getShiftsAReattribuer(departementId),
+      ]);
+      return aConfirmer.length + aReattribuer.length;
+    } catch (e) {
+      journaliserErreur("responsable/nb-alertes", e);
+      return 0;
+    }
   },
 );

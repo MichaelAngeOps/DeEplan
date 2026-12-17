@@ -6,9 +6,8 @@ export default function Chargement() {
     <ZoneChargement>
       <TitreChargement titre="Tableau de bord" />
       <Skeleton className="mt-2 h-4 w-48" />
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="mt-6 max-w-[760px]">
         <CarteChargement lignes={4} />
-        <CarteChargement lignes={3} />
       </div>
     </ZoneChargement>
   );

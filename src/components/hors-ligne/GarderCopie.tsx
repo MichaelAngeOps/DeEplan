@@ -2,21 +2,21 @@
 
 import { useEffect } from "react";
 import {
-  CHEMIN_COPIE,
   enregistrerCopie,
   lireCopie,
   surDemandeDeCopie,
+  type EspaceCopie,
 } from "@/lib/hors-ligne";
 
 /** Délai minimal entre deux copies au retour sur l'app. */
 const INTERVALLE_MS = 60_000;
 
 /**
- * Espace star, en ligne : garde sur l'appareil la copie pour la consultation hors ligne, et
+ * En ligne : garde sur l'appareil la copie pour la consultation hors ligne, et
  * prépare la page `/hors-ligne` dans le service worker. Silencieux : un échec laisse la copie
  * précédente en place.
  */
-export function GarderCopie() {
+export function GarderCopie({ espace }: { espace: EspaceCopie }) {
   useEffect(() => {
     const abandon = new AbortController();
     let derniere = 0;
@@ -27,13 +27,13 @@ export function GarderCopie() {
       const n = ++numero;
       try {
         // `manual` : une session expirée redirige vers la connexion, ce n'est pas une copie.
-        const res = await fetch(CHEMIN_COPIE, {
+        const res = await fetch(`/${espace}/copie-hors-ligne`, {
           cache: "no-store",
           redirect: "manual",
           signal: abandon.signal,
         });
         if (!res.ok) return;
-        const copie = lireCopie(await res.text());
+        const copie = lireCopie(await res.text(), espace);
         // Seule la demande la plus récente compte.
         if (copie && n === numero && !abandon.signal.aborted) enregistrerCopie(copie);
       } catch {
@@ -65,7 +65,7 @@ export function GarderCopie() {
       document.removeEventListener("visibilitychange", auRetour);
       window.removeEventListener("online", copier);
     };
-  }, []);
+  }, [espace]);
 
   return null;
 }

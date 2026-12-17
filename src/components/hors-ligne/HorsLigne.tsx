@@ -1,32 +1,35 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { CalendarDays, CalendarCheck, WifiOff } from "lucide-react";
+import { WifiOff } from "lucide-react";
 import { CalendrierStar } from "@/components/calendrier/CalendrierStar";
-import { DisponibilitesClient } from "@/components/disponibilites/DisponibilitesClient";
 import { LogoWordmark } from "@/components/Logo";
-import { Button, Spinner } from "@/components/ui";
-import { cn } from "@/lib/cn";
-import { formatInstant, moisCourant } from "@/lib/dates";
+import { Avatar, Button, Card, Spinner } from "@/components/ui";
+import { aujourdhuiISO, formatJour, moisCourant } from "@/lib/dates";
 import {
   cibleSure,
+  espaceAAfficher,
   lireCopie,
   lireCopieBrute,
-  type CopieHorsLigne,
+  type CopieDe,
 } from "@/lib/hors-ligne";
+import { horaireLisible } from "@/lib/planning-shared";
 
 const ESSAI_MS = 15_000;
-const ONGLETS = [
-  { chemin: "/star/calendrier", label: "Calendrier", icon: CalendarDays },
-  { chemin: "/star/disponibilites", label: "Disponibilités", icon: CalendarCheck },
-] as const;
-type Chemin = (typeof ONGLETS)[number]["chemin"];
 
 const sansAbonnement = () => () => {};
+const pasEncore = () => undefined;
+const lireStar = () => lireCopieBrute("star");
+const lireResponsable = () => lireCopieBrute("responsable");
 
 /** Page voulue au moment de la coupure (paramètre `cible`, posé par le service worker). */
 const lireCible = () =>
   cibleSure(new URLSearchParams(location.search).get("cible"), location.origin);
+
+/** Valeur de l'appareil ; `undefined` pendant le rendu statique. */
+function useAppareil<T extends string | null>(lire: () => T): T | undefined {
+  return useSyncExternalStore<T | undefined>(sansAbonnement, lire, pasEncore);
+}
 
 /** Vrai si le site répond : `navigator.onLine` seul ne suffit pas (Wi-Fi sans internet). */
 async function siteJoignable(): Promise<boolean> {
@@ -39,29 +42,14 @@ async function siteJoignable(): Promise<boolean> {
 }
 
 export function HorsLigne() {
-  // `undefined` pendant le rendu statique : l'appareil n'est pas encore connu.
-  const brut = useSyncExternalStore<string | null | undefined>(
-    sansAbonnement,
-    lireCopieBrute,
-    () => undefined,
-  );
-  const cible = useSyncExternalStore<string | undefined>(
-    sansAbonnement,
-    lireCible,
-    () => undefined,
-  );
-  const [choix, setChoix] = useState<Chemin | null>(null);
+  const brutStar = useAppareil(lireStar);
+  const brutResponsable = useAppareil(lireResponsable);
+  const cible = useAppareil(lireCible);
   const [essai, setEssai] = useState(false);
 
-  const surDispos = cible?.startsWith("/star/disponibilites") ?? false;
-  const onglet: Chemin = choix ?? (surDispos ? ONGLETS[1].chemin : ONGLETS[0].chemin);
-  // Au retour du réseau : l'onglet choisi ici, sinon la page demandée au départ.
-  const retour = choix ?? cible;
-
   const reconnecter = useCallback(async () => {
-    if (!retour) return;
-    if (await siteJoignable()) location.replace(retour);
-  }, [retour]);
+    if (cible && (await siteJoignable())) location.replace(cible);
+  }, [cible]);
 
   useEffect(() => {
     void reconnecter();
@@ -80,21 +68,23 @@ export function HorsLigne() {
     setEssai(false);
   }
 
-  if (brut === undefined)
+  if (cible === undefined || brutStar === undefined || brutResponsable === undefined)
     return (
       <div className="flex min-h-screen items-center justify-center bg-parchment">
         <Spinner />
       </div>
     );
 
-  const copie = lireCopie(brut);
+  const star = lireCopie(brutStar, "star");
+  const responsable = lireCopie(brutResponsable, "responsable");
+  const espace = espaceAAfficher(cible, { star, responsable });
   const bouton = (
     <Button size="sm" variant="secondary" onClick={reessayer} disabled={essai}>
       {essai ? "Reconnexion…" : "Réessayer"}
     </Button>
   );
 
-  if (!copie)
+  if (!espace)
     return (
       <main className="flex min-h-screen items-center justify-center bg-parchment p-5 text-ink">
         <div className="w-full max-w-[420px] rounded-lg border border-hairline bg-canvas px-8 py-9 text-center">
@@ -121,49 +111,20 @@ export function HorsLigne() {
         className="flex items-center gap-2.5 border-b border-hairline bg-warning/10 px-6 py-2.5 text-caption"
       >
         <WifiOff size={15} className="flex-none text-warning" />
-        <span>
-          Hors ligne, données du{" "}
-          {formatInstant(copie.enregistreLe, { day: "numeric", month: "long" })} à{" "}
-          {formatInstant(copie.enregistreLe, { hour: "2-digit", minute: "2-digit" })}
-        </span>
+        Hors ligne
       </p>
-      <nav className="flex gap-2 px-6 pt-5" aria-label="Pages disponibles hors ligne">
-        {ONGLETS.map(({ chemin, label, icon: Icon }) => (
-          <button
-            key={chemin}
-            type="button"
-            aria-pressed={onglet === chemin}
-            onClick={() => setChoix(chemin)}
-            className={cn(
-              "flex items-center gap-2 rounded-pill border px-4 py-2 text-[13px] font-semibold",
-              onglet === chemin
-                ? "border-accent bg-accent text-white"
-                : "border-hairline bg-canvas text-ink",
-            )}
-          >
-            <Icon size={15} />
-            {label}
-          </button>
-        ))}
-      </nav>
       <main className="p-6">
-        {onglet === ONGLETS[0].chemin ? (
-          <CalendrierHorsLigne copie={copie} />
-        ) : (
-          <DisponibilitesClient
-            dispos={copie.dispos}
-            joursAvecShift={Object.keys(copie.shifts)}
-            moisEditables={copie.moisDispos}
-            lectureSeule
-          />
+        {espace === "star" && star && <CalendrierHorsLigne copie={star} />}
+        {espace === "responsable" && responsable && (
+          <StarsDuJourHorsLigne copie={responsable} />
         )}
       </main>
     </div>
   );
 }
 
-function CalendrierHorsLigne({ copie }: { copie: CopieHorsLigne }) {
-  const liste = copie.moisCalendrier;
+function CalendrierHorsLigne({ copie }: { copie: CopieDe<"star"> }) {
+  const liste = copie.mois;
   const [index, setIndex] = useState(() => {
     const { annee, mois } = moisCourant();
     const i = liste.findIndex((m) => m.annee === annee && m.mois === mois);
@@ -187,5 +148,53 @@ function CalendrierHorsLigne({ copie }: { copie: CopieHorsLigne }) {
         suivant: index < liste.length - 1,
       }}
     />
+  );
+}
+
+function StarsDuJourHorsLigne({ copie }: { copie: CopieDe<"responsable"> }) {
+  const aujourdhui = aujourdhuiISO();
+  // Absent : l'app n'a pas été ouverte avec internet depuis trop longtemps.
+  const stars = copie.jours[aujourdhui];
+
+  return (
+    <>
+      <h1 className="font-display text-[28px] font-semibold leading-tight tracking-[-0.4px] text-ink">
+        Tableau de bord
+      </h1>
+      <p className="mb-6 mt-1 text-body capitalize text-ink-48">
+        {formatJour(aujourdhui, {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        })}
+      </p>
+      <Card title="Stars de service aujourd'hui" className="max-w-[760px]">
+        {!stars ? (
+          <p className="text-caption text-ink-48">
+            Liste indisponible hors ligne. Reconnectez-vous pour la voir.
+          </p>
+        ) : stars.length === 0 ? (
+          <p className="text-caption text-ink-48">
+            Personne n&apos;est de service aujourd&apos;hui.
+          </p>
+        ) : (
+          stars.map((s) => (
+            <div
+              key={s.id}
+              className="flex items-center gap-3.5 border-b border-hairline py-3.5 last:border-0"
+            >
+              <Avatar name={s.starNom ?? "?"} size="md" />
+              <div className="min-w-0 flex-1">
+                <p className="text-caption-strong text-ink">{s.starNom ?? "Star retiré"}</p>
+                <p className="text-fine text-ink-48">
+                  {s.sectionNom} · {s.posteNom} · {horaireLisible(s.heureDebut, s.heureFin)}
+                </p>
+              </div>
+            </div>
+          ))
+        )}
+      </Card>
+    </>
   );
 }

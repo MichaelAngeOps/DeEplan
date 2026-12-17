@@ -83,7 +83,7 @@ export function FicheStarActions({
                   )}
                 </ul>
                 <p className="mt-1.5 text-fine text-ink-48">
-                  Ils seront signalés sur votre tableau de bord pour que vous les réattribuiez ou
+                  Ils seront signalés dans vos notifications pour que vous les réattribuiez ou
                   les retiriez.
                 </p>
               </div>

@@ -118,6 +118,6 @@ export async function accepterEchange(
 
   revalidatePath("/star/calendrier");
   revalidatePath("/responsable/planning");
-  revalidatePath("/responsable/dashboard");
+  revalidatePath("/responsable", "layout"); // pages, alertes et pastilles
   return { ok: true };
 }

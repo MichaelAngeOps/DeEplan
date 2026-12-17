@@ -6,11 +6,7 @@ import { Avatar } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { definirStatutShift } from "@/lib/actions/planning";
 import type { ShiftDuJour } from "@/lib/data/dashboard";
-
-function horaireLisible(debut: string | null, fin: string | null): string {
-  if (!debut || !fin) return "horaire non précisé";
-  return `${debut.slice(0, 5)} – ${fin.slice(0, 5)}`;
-}
+import { horaireLisible } from "@/lib/planning-shared";
 
 export function StarsDeService({ shifts }: { shifts: ShiftDuJour[] }) {
   return (

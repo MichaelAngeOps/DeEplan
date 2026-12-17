@@ -1,70 +1,92 @@
 // Partagé client + serveur (aucune dépendance serveur).
-// Consultation hors ligne : copie en lecture seule du calendrier et des disponibilités du star,
-// gardée sur son appareil (localStorage) et relue par la page `/hors-ligne`.
+// Consultation hors ligne, en lecture seule : le star retrouve son calendrier, le responsable les
+// stars de service du jour. La copie est gardée sur l'appareil (localStorage) et relue par la page
+// `/hors-ligne`.
 import type { ShiftsStarMap } from "@/lib/data/calendrier-star";
-import type { DisposMap } from "@/lib/data/disponibilites";
+import type { StarDeService } from "@/lib/data/dashboard";
 
 export const CHEMIN_HORS_LIGNE = "/hors-ligne";
-export const CHEMIN_COPIE = "/star/copie-hors-ligne";
 
-const CLE = "deeplan.copie-hors-ligne";
+export type EspaceCopie = "star" | "responsable";
+const ESPACES: readonly EspaceCopie[] = ["star", "responsable"];
+
+const cle = (espace: EspaceCopie) => `deeplan.copie-hors-ligne.${espace}`;
+/** Clé de la première version (star seul, avec les disponibilités) : à effacer partout. */
+const ANCIENNE_CLE = "deeplan.copie-hors-ligne";
 const EVENEMENT = "deeplan:copie-hors-ligne";
 /** À augmenter si la forme de la copie change : une ancienne copie est alors ignorée. */
-const VERSION = 1;
+const VERSION = 2;
 
-export interface Mois {
-  annee: number;
-  mois: number;
-}
+export type DonneesCopie =
+  | {
+      espace: "star";
+      /** Mois couverts par `shifts`. */
+      mois: { annee: number; mois: number }[];
+      shifts: ShiftsStarMap;
+    }
+  | {
+      espace: "responsable";
+      /** Stars de service par jour (ISO). */
+      jours: Record<string, StarDeService[]>;
+    };
 
-export interface CopieHorsLigne {
+export type CopieHorsLigne = DonneesCopie & {
   version: number;
-  /** Instant de la copie (ISO). */
+  /** Instant de la copie (ISO) : départage les deux espaces d'un compte qui les cumule. */
   enregistreLe: string;
-  /** Mois couverts par `shifts`. */
-  moisCalendrier: Mois[];
-  shifts: ShiftsStarMap;
-  /** Mois couverts par `dispos`. */
-  moisDispos: Mois[];
-  dispos: DisposMap;
-}
+};
+export type CopieDe<E extends EspaceCopie> = Extract<CopieHorsLigne, { espace: E }>;
 
 export function creerCopie(
-  donnees: Omit<CopieHorsLigne, "version" | "enregistreLe">,
+  donnees: DonneesCopie,
   maintenant: Date = new Date(),
 ): CopieHorsLigne {
-  return {
-    version: VERSION,
-    enregistreLe: maintenant.toISOString(),
-    ...donnees,
-  };
+  return { version: VERSION, enregistreLe: maintenant.toISOString(), ...donnees };
 }
 
 const estObjet = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Relit une copie ; `null` si elle est absente, abîmée ou d'une autre version. */
-export function lireCopie(brut: string | null): CopieHorsLigne | null {
+/** Relit une copie ; `null` si elle est absente, abîmée, d'un autre espace ou d'une autre version. */
+export function lireCopie<E extends EspaceCopie>(
+  brut: string | null,
+  espace: E,
+): CopieDe<E> | null {
   if (!brut) return null;
   try {
     const c: unknown = JSON.parse(brut);
     if (
       !estObjet(c) ||
       c.version !== VERSION ||
+      c.espace !== espace ||
       typeof c.enregistreLe !== "string" ||
-      Number.isNaN(Date.parse(c.enregistreLe)) ||
-      !Array.isArray(c.moisCalendrier) ||
-      c.moisCalendrier.length === 0 ||
-      !Array.isArray(c.moisDispos) ||
-      c.moisDispos.length === 0 ||
-      !estObjet(c.shifts) ||
-      !estObjet(c.dispos)
+      Number.isNaN(Date.parse(c.enregistreLe))
     )
       return null;
-    return c as unknown as CopieHorsLigne;
+    const complete =
+      espace === "star"
+        ? Array.isArray(c.mois) && c.mois.length > 0 && estObjet(c.shifts)
+        : estObjet(c.jours);
+    return complete ? (c as unknown as CopieDe<E>) : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * Espace à montrer hors ligne : celui de la page demandée s'il a une copie, sinon le dernier
+ * utilisé. `null` s'il n'y a aucune copie.
+ */
+export function espaceAAfficher(
+  cible: string,
+  copies: { star: CopieHorsLigne | null; responsable: CopieHorsLigne | null },
+): EspaceCopie | null {
+  const demande = ESPACES.find((e) => cible.startsWith(`/${e}/`));
+  if (demande && copies[demande]) return demande;
+  const { star, responsable } = copies;
+  if (star && responsable)
+    return star.enregistreLe > responsable.enregistreLe ? "star" : "responsable";
+  return star ? "star" : responsable ? "responsable" : null;
 }
 
 /** Chemin interne à rouvrir au retour du réseau ; tout autre lien est remplacé par l'accueil. */
@@ -83,9 +105,9 @@ export function cibleSure(cible: string | null, origine: string): string {
 // Navigateur uniquement. Le stockage peut être refusé (navigation privée) : jamais bloquant.
 // --------------------------------------------------------------------------
 
-export function lireCopieBrute(): string | null {
+export function lireCopieBrute(espace: EspaceCopie): string | null {
   try {
-    return localStorage.getItem(CLE);
+    return localStorage.getItem(cle(espace));
   } catch {
     return null;
   }
@@ -93,22 +115,24 @@ export function lireCopieBrute(): string | null {
 
 export function enregistrerCopie(copie: CopieHorsLigne): void {
   try {
-    localStorage.setItem(CLE, JSON.stringify(copie));
+    localStorage.removeItem(ANCIENNE_CLE);
+    localStorage.setItem(cle(copie.espace), JSON.stringify(copie));
   } catch {
     // Stockage plein ou refusé : pas de consultation hors ligne sur cet appareil.
   }
 }
 
-/** Efface la copie (déconnexion, suppression du compte). */
+/** Efface toutes les copies (déconnexion, suppression du compte). */
 export function effacerCopie(): void {
   try {
-    localStorage.removeItem(CLE);
+    localStorage.removeItem(ANCIENNE_CLE);
+    for (const e of ESPACES) localStorage.removeItem(cle(e));
   } catch {
     // Stockage refusé : il n'y a pas de copie.
   }
 }
 
-/** Demande une nouvelle copie, après une modification ou une notification. */
+/** Demande une nouvelle copie, après une modification du planning ou une notification. */
 export function demanderCopie(): void {
   window.dispatchEvent(new Event(EVENEMENT));
 }

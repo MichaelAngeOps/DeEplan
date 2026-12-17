@@ -1,36 +1,49 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHEMIN_HORS_LIGNE, cibleSure, creerCopie, lireCopie } from "@/lib/hors-ligne";
+import { CHEMIN_HORS_LIGNE, cibleSure, creerCopie, espaceAAfficher, lireCopie } from "@/lib/hors-ligne";
 
-const copie = creerCopie(
-  {
-    moisCalendrier: [{ annee: 2026, mois: 12 }],
-    shifts: {},
-    moisDispos: [{ annee: 2026, mois: 12 }],
-    dispos: { "2026-12-20": "disponible" },
-  },
+const star = creerCopie(
+  { espace: "star", mois: [{ annee: 2026, mois: 12 }], shifts: {} },
   new Date("2026-12-16T19:30:00Z"),
+);
+const responsable = creerCopie(
+  { espace: "responsable", jours: { "2026-12-17": [] } },
+  new Date("2026-12-17T08:00:00Z"),
 );
 
 describe("copie hors ligne", () => {
   it("relit une copie enregistrée", () => {
-    expect(lireCopie(JSON.stringify(copie))).toEqual(copie);
-    expect(copie.enregistreLe).toBe("2026-12-16T19:30:00.000Z");
+    expect(lireCopie(JSON.stringify(star), "star")).toEqual(star);
+    expect(lireCopie(JSON.stringify(responsable), "responsable")).toEqual(responsable);
   });
 
-  it("ignore une copie absente, abîmée, incomplète ou d'une autre version", () => {
+  it("ignore une copie absente, abîmée, incomplète, d'un autre espace ou d'une autre version", () => {
     for (const brut of [
       null,
       "",
       "{",
       "null",
       "[]",
-      JSON.stringify({ ...copie, version: 0 }),
-      JSON.stringify({ ...copie, shifts: null }),
-      JSON.stringify({ ...copie, moisCalendrier: [] }),
-      JSON.stringify({ ...copie, enregistreLe: "hier" }),
+      JSON.stringify(responsable),
+      JSON.stringify({ ...star, version: 1 }),
+      JSON.stringify({ ...star, shifts: null }),
+      JSON.stringify({ ...star, mois: [] }),
+      JSON.stringify({ ...star, enregistreLe: "hier" }),
     ])
-      expect(lireCopie(brut), String(brut)).toBeNull();
+      expect(lireCopie(brut, "star"), String(brut)).toBeNull();
+  });
+});
+
+describe("espace affiché hors ligne", () => {
+  it("suit la page demandée", () => {
+    expect(espaceAAfficher("/star/disponibilites", { star, responsable })).toBe("star");
+    expect(espaceAAfficher("/responsable/planning", { star, responsable })).toBe("responsable");
+  });
+
+  it("sinon le dernier espace utilisé, ou le seul disponible", () => {
+    expect(espaceAAfficher("/", { star, responsable })).toBe("responsable");
+    expect(espaceAAfficher("/responsable/planning", { star, responsable: null })).toBe("star");
+    expect(espaceAAfficher("/", { star: null, responsable: null })).toBeNull();
   });
 });
 

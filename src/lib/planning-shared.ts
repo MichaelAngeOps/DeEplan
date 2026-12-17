@@ -112,3 +112,9 @@ export function datesDevenuesIndisponibles(
     .filter((c) => c.statut === "indisponible" && !deja.has(c.date))
     .map((c) => c.date);
 }
+
+/** `"09:00 – 12:00"`, ou la mention « horaire non précisé ». */
+export function horaireLisible(debut: string | null, fin: string | null): string {
+  if (!debut || !fin) return "horaire non précisé";
+  return `${debut.slice(0, 5)} – ${fin.slice(0, 5)}`;
+}

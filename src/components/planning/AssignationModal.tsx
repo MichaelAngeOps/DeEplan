@@ -8,6 +8,7 @@ import {
   chargerCandidats,
   retirerShift,
 } from "@/lib/actions/planning";
+import { demanderCopie } from "@/lib/hors-ligne";
 import type { Candidat } from "@/lib/planning-shared";
 import { libelleMois } from "@/lib/dates";
 import { nomAffiche, type CelluleCliquee } from "./PlanningGrid";
@@ -76,6 +77,7 @@ export function AssignationModal({
     });
     setEnCours(null);
     if (res.ok) {
+      demanderCopie();
       onClose();
     } else if ("confirmationDimanche" in res) {
       setConfirmDimanche({ starId, message: res.confirmationDimanche });
@@ -90,8 +92,10 @@ export function AssignationModal({
     setErreur(null);
     const res = await retirerShift(cellule.shift.id);
     setEnCours(null);
-    if (res.ok) onClose();
-    else setErreur(res.erreur);
+    if (res.ok) {
+      demanderCopie();
+      onClose();
+    } else setErreur(res.erreur);
   }
 
   const sousTitre = `${cellule.sectionNom} · ${cellule.posteNom} · ${dateLisible(cellule.date)}`;

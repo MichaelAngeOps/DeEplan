@@ -33,7 +33,7 @@ async function demandeEnAttente(
 
 function revalider() {
   revalidatePath("/responsable/validations");
-  revalidatePath("/responsable/dashboard");
+  revalidatePath("/responsable", "layout"); // pages, alertes et pastilles
   revalidatePath("/responsable/stars");
 }
 

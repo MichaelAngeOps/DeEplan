@@ -74,6 +74,6 @@ export async function definirActivationStar(
 
   revalidatePath("/responsable/stars");
   revalidatePath(`/responsable/stars/${starId}`);
-  revalidatePath("/responsable/dashboard");
+  revalidatePath("/responsable", "layout"); // pages, alertes et pastilles
   return { ok: true };
 }

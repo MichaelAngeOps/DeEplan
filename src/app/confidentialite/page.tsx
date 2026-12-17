@@ -174,9 +174,9 @@ export default function ConfidentialitePage() {
             Aucun témoin publicitaire ni de mesure d&apos;audience.
           </p>
           <p>
-            Si vous êtes star, une copie de votre calendrier et de vos disponibilités est aussi gardée
-            sur votre appareil, pour les consulter sans connexion. Elle est effacée quand vous vous
-            déconnectez.
+            Pour la consultation sans connexion, une copie est aussi gardée sur votre appareil : votre
+            calendrier si vous êtes star ; les stars de service des prochains jours si vous êtes
+            responsable. Elle est effacée quand vous vous déconnectez.
           </p>
         </Section>
 

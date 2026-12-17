@@ -286,7 +286,7 @@ export async function pousserConflitsAuxResponsables(
           poste.nom,
           `${u?.prenom ?? ""} ${u?.nom ?? ""}`.trim(),
         ),
-        url: "/responsable/dashboard",
+        url: `/responsable/planning?mois=${shift.date.slice(0, 7)}`,
         tag: "conflit_dispo",
       });
       for (const abonnement of abonnements)

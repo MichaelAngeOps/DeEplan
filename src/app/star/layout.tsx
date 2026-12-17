@@ -36,7 +36,7 @@ export default async function StarLayout({
       badges={{ "/star/notifications": nbNonLues }}
     >
       {user && <RealtimeNotifications userId={user.id} />}
-      <GarderCopie />
+      <GarderCopie espace="star" />
       {children}
     </StarShell>
   );

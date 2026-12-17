@@ -10,7 +10,6 @@ import { confirmationDimancheRequise, statutDeclarable } from "@/lib/planning-sh
 import { createClient } from "@/lib/supabase/server";
 import type { Candidat } from "@/lib/data/candidats";
 
-const PATH = "/responsable/planning";
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HEURE_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -198,7 +197,7 @@ export async function assignerShift(
     }
   }
 
-  revalidatePath(PATH);
+  revalidatePath("/responsable", "layout"); // pages, alertes et pastilles
   return { ok: true };
 }
 
@@ -228,8 +227,7 @@ export async function definirStatutShift(
     .eq("id", shiftId);
   if (error) return { ok: false, erreur: "Mise à jour du statut impossible." };
 
-  revalidatePath("/responsable/dashboard");
-  revalidatePath(PATH);
+  revalidatePath("/responsable", "layout"); // pages, alertes et pastilles
   return { ok: true };
 }
 
@@ -262,6 +260,6 @@ export async function retirerShift(shiftId: string): Promise<ActionResultat> {
     );
   }
 
-  revalidatePath(PATH);
+  revalidatePath("/responsable", "layout"); // pages, alertes et pastilles
   return { ok: true };
 }

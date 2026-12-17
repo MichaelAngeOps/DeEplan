@@ -10,7 +10,6 @@ import {
   moisEnSaisie,
   saisieOuverte,
 } from "@/lib/dispos-periode";
-import { demanderCopie } from "@/lib/hors-ligne";
 import type { StatutDisponibilite } from "@/types/domain";
 import { MoisCalendrier } from "./MoisCalendrier";
 
@@ -33,13 +32,10 @@ export function DisponibilitesClient({
   dispos,
   joursAvecShift,
   moisEditables,
-  lectureSeule = false,
 }: {
   dispos: DisposMap;
   joursAvecShift: string[];
   moisEditables: { annee: number; mois: number }[];
-  /** Consultation hors ligne : rien n'est modifiable, même en période de saisie. */
-  lectureSeule?: boolean;
 }) {
   const aujourdhui = aujourdhuiISO();
   // On ouvre sur le mois en période de saisie, s'il est affiché.
@@ -60,7 +56,7 @@ export function DisponibilitesClient({
   const shiftSet = useMemo(() => new Set(joursAvecShift), [joursAvecShift]);
   const { annee, mois } = moisEditables[index];
   // V5 : hors période, consultation seule, sans message particulier (décision de l'ingénieur principal).
-  const ouvert = !lectureSeule && saisieOuverte(annee, mois, aujourdhui);
+  const ouvert = saisieOuverte(annee, mois, aujourdhui);
 
   const etatOriginal = (dateISO: string): EtatJour => dispos[dateISO] ?? null;
   const etatDuJour = (dateISO: string): EtatJour =>
@@ -113,7 +109,6 @@ export function DisponibilitesClient({
     if (res.ok) {
       setModifs({});
       setSucces(true);
-      demanderCopie();
     } else {
       setErreur(res.erreur);
     }

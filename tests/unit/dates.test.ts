@@ -15,8 +15,7 @@ import {
   libelleMois,
   moisCourant,
   moisDecale,
-  ym,
-} from "@/lib/dates";
+  ym, joursSuivants } from "@/lib/dates";
 
 describe("dates", () => {
   it("formate une date ISO avec des zéros", () => {
@@ -121,5 +120,12 @@ describe("jours de shifts consacrés", () => {
     expect(initialeJour(1)).toBe("L");
     expect(initialeJour(3)).toBe("M");
     expect(initialeJour(6)).toBe("S");
+  });
+});
+
+describe("joursSuivants", () => {
+  it("passe le mois, l'année et le changement d'heure sans sauter de jour", () => {
+    expect(joursSuivants("2026-12-30", 4)).toEqual(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]);
+    expect(joursSuivants("2026-10-31", 3)).toEqual(["2026-10-31", "2026-11-01", "2026-11-02"]);
   });
 });
