@@ -13,6 +13,7 @@ import { Button, Field, Input, Spinner, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { sinscrire } from "@/lib/actions/inscription";
 import { validerMotDePasse } from "@/lib/mot-de-passe";
+import { effacerCopie } from "@/lib/hors-ligne";
 import { createClient } from "@/lib/supabase/client";
 import type { Role } from "@/types/domain";
 
@@ -36,6 +37,7 @@ export default function InscriptionPage() {
 
   async function seDeconnecter() {
     await createClient().auth.signOut({ scope: "local" });
+    effacerCopie();
     setDejaConnecte(null);
     router.refresh();
   }

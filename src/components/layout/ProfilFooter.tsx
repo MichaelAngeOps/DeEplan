@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeftRight, LogOut, UserRound } from "lucide-react";
-import { deconnexion } from "@/lib/actions/auth";
+import { FormDeconnexion } from "./FormDeconnexion";
 
 /**
  * Pied de sidebar : lien « Passer à l'autre espace » (si l'utilisateur cumule
@@ -30,7 +30,7 @@ export function ProfilFooter({
         <UserRound size={14} />
         Mon compte
       </Link>
-      <form action={deconnexion}>
+      <FormDeconnexion>
         <button
           type="submit"
           className="flex items-center gap-2.5 text-on-dark-muted transition-colors hover:text-on-dark"
@@ -38,7 +38,7 @@ export function ProfilFooter({
           <LogOut size={14} />
           Se déconnecter
         </button>
-      </form>
+      </FormDeconnexion>
     </div>
   );
 }

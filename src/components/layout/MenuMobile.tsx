@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeftRight, LogOut, UserRound, X } from "lucide-react";
 import { Avatar } from "@/components/ui";
-import { deconnexion } from "@/lib/actions/auth";
+import { FormDeconnexion } from "./FormDeconnexion";
 import { cn } from "@/lib/cn";
 import { NAV_PAR_ESPACE, titrePage, type Espace } from "@/lib/navigation";
 import type { SidebarUser } from "./Sidebar";
@@ -151,7 +151,7 @@ export function EnteteMobile({
               </Link>
             </nav>
 
-            <form action={deconnexion} className="border-t border-hairline pt-3">
+            <FormDeconnexion className="border-t border-hairline pt-3">
               <button
                 type="submit"
                 className="flex w-full items-center gap-3 rounded-sm px-2 py-3 text-[14px] text-danger"
@@ -159,7 +159,7 @@ export function EnteteMobile({
                 <LogOut size={18} className="flex-none" />
                 Se déconnecter
               </button>
-            </form>
+            </FormDeconnexion>
           </div>
         </div>
       )}

@@ -173,6 +173,11 @@ export default function ConfidentialitePage() {
             DeEplan utilise seulement les témoins nécessaires pour garder votre session ouverte.
             Aucun témoin publicitaire ni de mesure d&apos;audience.
           </p>
+          <p>
+            Si vous êtes star, une copie de votre calendrier et de vos disponibilités est aussi gardée
+            sur votre appareil, pour les consulter sans connexion. Elle est effacée quand vous vous
+            déconnectez.
+          </p>
         </Section>
 
         <Section titre="Combien de temps">

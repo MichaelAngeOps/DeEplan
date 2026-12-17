@@ -45,10 +45,17 @@ export function CalendrierStar({
   annee,
   mois,
   shifts,
+  horsLigne,
 }: {
   annee: number;
   mois: number;
   shifts: ShiftsStarMap;
+  /** Consultation hors ligne : mois lus dans la copie de l'appareil, aucune action possible. */
+  horsLigne?: {
+    changerMois: (n: number) => void;
+    precedent: boolean;
+    suivant: boolean;
+  };
 }) {
   const router = useRouter();
   const [jourDetail, setJourDetail] = useState<string | null>(null);
@@ -57,6 +64,10 @@ export function CalendrierStar({
   const decalage = decalagePremierJour(annee, mois);
 
   function allerAuMois(n: number) {
+    if (horsLigne) {
+      horsLigne.changerMois(n);
+      return;
+    }
     router.push(
       `/star/calendrier?mois=${moisDecale(annee, mois, n).slice(0, 7)}`,
     );
@@ -74,6 +85,8 @@ export function CalendrierStar({
           label={libelleMois(annee, mois)}
           onPrev={() => allerAuMois(-1)}
           onNext={() => allerAuMois(1)}
+          prevDisabled={horsLigne && !horsLigne.precedent}
+          nextDisabled={horsLigne && !horsLigne.suivant}
         />
         <Legend items={LEGENDE} />
       </div>
@@ -177,7 +190,7 @@ export function CalendrierStar({
                   <Ligne label="Description">{s.description}</Ligne>
                 )}
                 {/* V6 : seulement pour un shift à venir (le lien expire la veille). */}
-                {jourDetail > aujourdhuiISO() && (
+                {!horsLigne && jourDetail > aujourdhuiISO() && (
                   <DonnerShift
                     planningId={s.id}
                     echangeEnAttente={s.echangeEnAttente}

@@ -53,6 +53,7 @@ Supabase : PostgreSQL, Auth, Realtime
 
 - La RLS est la vraie barrière de sécurité. Les contrôles des Server Actions servent aux messages
   et aux règles métier, ils ne la remplacent pas.
+- Consultation hors ligne (star, lecture seule) : copie dans `localStorage` (`src/lib/hors-ligne.ts`), affichée par la page statique `/hors-ligne` que garde `public/sw.js`. Changer la forme de la copie impose d'augmenter `VERSION`.
 - La clé `service_role` ne sert qu'à envoyer des push à un autre utilisateur que celui connecté (conflit de dispo au responsable, échange de shift au responsable et au donneur), via `src/lib/supabase/admin.ts`.
   Ce client ignore la RLS : ne pas l'employer ailleurs. La clé ne doit jamais atteindre le client.
 - Toute nouvelle table a la RLS activée et des tests d'accès dans `tests/base/`.

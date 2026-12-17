@@ -53,9 +53,10 @@ export const config = {
     /*
      * Toutes les requêtes sauf :
      * - _next/static, _next/image
+     * - hors-ligne (page statique sans donnée, gardée par le service worker)
      * - favicon, fichiers d'images
      * - metrics / health / .well-known (sondes de monitoring)
      */
-    "/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.json|metrics|health|healthz|\\.well-known|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw.js|hors-ligne|manifest.json|metrics|health|healthz|\\.well-known|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

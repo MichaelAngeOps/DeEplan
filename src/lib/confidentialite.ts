@@ -11,7 +11,7 @@ export const CONFIDENTIALITE = {
   /** Adresse publiée pour toute demande ou question. */
   email: "confidentialite@deeplan.ca",
   /** Date de la dernière mise à jour du texte, à changer à chaque modification. */
-  miseAJour: "4 décembre 2026",
+  miseAJour: "16 décembre 2026",
 } as const;
 
 export const CHEMIN_CONFIDENTIALITE = "/confidentialite";

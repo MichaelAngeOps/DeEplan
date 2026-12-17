@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { pontBureau } from "@/lib/bureau";
+import { demanderCopie } from "@/lib/hors-ligne";
 import { journaliserErreur } from "@/lib/journal";
 import { createClient } from "@/lib/supabase/client";
 
@@ -33,7 +34,9 @@ export function RealtimeNotifications({ userId }: { userId: string }) {
       minuterie = setTimeout(
         () => {
           minuterie = null;
-          if (!annule) router.refresh();
+          if (annule) return;
+          router.refresh();
+          demanderCopie(); // un shift a pu changer : copie hors ligne à jour
         },
         DELAI_MIN_MS + Math.random() * DELAI_ALEATOIRE_MS,
       );

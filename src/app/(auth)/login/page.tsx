@@ -3,10 +3,12 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { AuthShell } from "@/components/layout";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { VerifierEmail } from "@/components/auth/VerifierEmail";
 import { Banner, Button, Field, Input, Spinner } from "@/components/ui";
+import { effacerCopie } from "@/lib/hors-ligne";
 import { createClient } from "@/lib/supabase/client";
 
 function LoginForm() {
@@ -31,7 +33,12 @@ function LoginForm() {
   useEffect(() => {
     createClient()
       .auth.getUser()
-      .then(({ data }) => setDejaConnecte(data.user?.email ?? null))
+      .then(({ data, error }) => {
+        // Plus de session (déconnexion, compte supprimé) : la copie hors ligne ne doit pas
+        // rester. Une simple panne de réseau ou du service ne l'efface pas.
+        if (!data.user && !isAuthRetryableFetchError(error)) effacerCopie();
+        setDejaConnecte(data.user?.email ?? null);
+      })
       .catch(() => setDejaConnecte(null));
   }, []);
 
@@ -39,6 +46,7 @@ function LoginForm() {
 
   async function changerDeCompte() {
     await createClient().auth.signOut({ scope: "local" });
+    effacerCopie();
     setDejaConnecte(null);
     router.refresh();
   }

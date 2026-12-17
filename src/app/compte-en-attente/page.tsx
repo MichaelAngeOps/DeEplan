@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Ban, Building2, Clock } from "lucide-react";
 import { AuthShell } from "@/components/layout";
-import { deconnexion } from "@/lib/actions/auth";
+import { EffacerCopie } from "@/components/hors-ligne/EffacerCopie";
+import { FormDeconnexion } from "@/components/layout/FormDeconnexion";
 import { getAcces } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -55,6 +56,7 @@ export default async function CompteEnAttentePage() {
 
   return (
     <AuthShell>
+      <EffacerCopie />
       <div className="flex flex-col items-center gap-3 text-center">
         <span className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-parchment">
           {icone}
@@ -76,11 +78,11 @@ export default async function CompteEnAttentePage() {
         <p className="mt-1 text-fine text-ink-48">
           Aucun accès à l&apos;application n&apos;est possible pour le moment.
         </p>
-        <form action={deconnexion} className="mt-2">
+        <FormDeconnexion className="mt-2">
           <button type="submit" className="text-fine font-semibold text-accent">
             Se déconnecter
           </button>
-        </form>
+        </FormDeconnexion>
       </div>
     </AuthShell>
   );
