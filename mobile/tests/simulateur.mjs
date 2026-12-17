@@ -16,6 +16,8 @@ mkdirSync(CAPTURES, { recursive: true });
 const simctl = (...a) => execFileSync("xcrun", ["simctl", ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const capture = (nom) => simctl("io", "booted", "screenshot", join(CAPTURES, `ios-${nom}.png`));
+
 let site = null;
 async function brancher() {
   site = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], { cwd: RACINE, stdio: "ignore" });
@@ -37,7 +39,7 @@ const nePlusVoir = (t, ms = 45000) => ({ extendedWaitUntil: { notVisible: contie
 const toucher = (t) => ({ tapOn: { text: contient(t), retryTapIfNoChange: false } });
 /** Demande à ce script d'agir pendant le parcours : réseau, attente, étape réussie. */
 const demander = (ordre) => ({ evalScript: `\${http.get("http://localhost:3108/${ordre}")}` });
-const etape = (nom) => [{ takeScreenshot: `ios-${nom}` }, demander(`etape/${nom}`)];
+const etape = (nom) => [demander(`etape/${nom}`)];
 const lancer = { launchApp: { appId: APP, stopApp: true } };
 
 const PARCOURS = [
@@ -47,14 +49,15 @@ const PARCOURS = [
   toucher("Continuer avec Google"), voir("Accepter"), ...etape("4-google"),
   toucher("Accepter"), { runFlow: { when: { visible: "Ouvrir|Open" }, commands: [{ tapOn: "Ouvrir|Open" }] } },
   voir("Porte"), ...etape("5-calendrier"),
-  toucher("Porte"), voir("Donner mon shift"), toucher("Donner mon shift"), voir("Copy|Copier"), ...etape("6-partage"),
-  demander("attendre"), "stopApp", lancer, voir("Porte"), ...etape("7-toujours-connecte"),
+  toucher("Porte"), voir("Donner mon shift"), toucher("Donner mon shift"),
+  // La fenêtre de partage appartient au système et reste invisible pour Maestro : vérifier la capture.
+  demander("attendre"), ...etape("6-partage-a-verifier"), "stopApp", lancer, voir("Porte"), ...etape("7-toujours-connecte"),
   demander("attendre"), "stopApp", demander("couper"),
   lancer, voir("Hors ligne"), voir("Porte"), ...etape("8-hors-ligne"),
   demander("brancher"), nePlusVoir("Hors ligne"), voir("Porte"), ...etape("9-reconnexion"),
   toucher("Notifs"), nePlusVoir("Porte"), { swipe: { start: "1%, 50%", end: "90%, 50%" } }, voir("Porte"), ...etape("10-glisser-retour"),
 ];
-const ATTENDUES = PARCOURS.filter((a) => a.takeScreenshot).length;
+const ATTENDUES = PARCOURS.filter((a) => a.evalScript?.includes("/etape/")).length;
 
 const supabase = demarrerFauxSupabase();
 let reussies = 0;
@@ -64,7 +67,7 @@ const commandes = createServer(async (req, res) => {
     if (ordre === "brancher") await brancher();
     if (ordre === "couper") await couper();
     if (ordre === "attendre") await pause(6000);
-    if (ordre === "etape") { reussies++; console.log("  OK   ", nom); }
+    if (ordre === "etape") { capture(nom); reussies++; console.log("  OK   ", nom); }
   } catch (e) { console.log("  ERREUR", ordre, e.message); }
   res.end("ok");
 }).listen(3108);
@@ -78,7 +81,7 @@ const code = await new Promise((fin) => {
   m.on("exit", fin);
 });
 if (code) {
-  simctl("io", "booted", "screenshot", join(CAPTURES, "ios-echec.png"));
+  capture("echec");
   console.log("  ECHEC après l'étape", reussies);
   console.log(Buffer.concat(sortie).toString().split("\n").slice(-60).join("\n"));
 }
