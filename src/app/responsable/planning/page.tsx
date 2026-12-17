@@ -62,13 +62,9 @@ export default async function PlanningPage({
         <PlanningMonthNav annee={annee} mois={mois} />
         <Legend items={LEGENDE} />
       </div>
-      <Banner tone="info" className="mt-4 md:hidden">
-        Consultation seule sur téléphone. Pour assigner ou modifier un shift,
-        utilisez un ordinateur.
-      </Banner>
       <PlanningBoard annee={annee} mois={mois} planning={planning} />
-      <p className="mt-3 hidden text-fine text-ink-48 md:block">
-        Cliquez sur une case pour assigner, changer ou retirer un star.
+      <p className="mt-3 text-fine text-ink-48">
+        Touchez ou cliquez sur une case pour assigner, changer ou retirer un star.
       </p>
     </>
   );

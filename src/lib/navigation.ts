@@ -39,7 +39,7 @@ export const STAR_NAV: NavEntry[] = [
   { href: "/star/notifications", label: "Notifications", shortLabel: "Notifs", icon: Bell },
 ];
 
-/** Onglets de la barre basse du responsable sur téléphone (suivi). */
+/** Onglets de la barre basse du responsable sur téléphone. */
 export const RESPONSABLE_ONGLETS = [
   "/responsable/dashboard",
   "/responsable/planning",

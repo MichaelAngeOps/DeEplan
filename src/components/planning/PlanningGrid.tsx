@@ -19,16 +19,6 @@ const CHIP: Record<StatutAffiche, string> = {
   a_confirmer: "bg-warning/15 text-warning",
 };
 
-/**
- * Sur téléphone (< md), le responsable fait du suivi : la grille se consulte,
- * l'assignation se fait sur ordinateur (décision du 2026-11-08, M2). Lu au
- * moment du clic : aucun écart entre le rendu serveur et le navigateur.
- */
-const PLANIFICATION_MIN = "(min-width: 768px)";
-function planificationPossible(): boolean {
-  return window.matchMedia(PLANIFICATION_MIN).matches;
-}
-
 /** Nom affiché d'un shift : star, star retiré de la section, ou compte supprimé (M3). */
 export function nomAffiche(shift: ShiftCase): string {
   if (shift.starId === null) return "Compte supprimé";
@@ -64,6 +54,7 @@ function joursDuMois(annee: number, mois: number): Jour[] {
   });
 }
 
+/** Sur un écran tactile, les cases font 44 px : assez grandes pour le doigt. */
 export function PlanningGrid({
   annee,
   mois,
@@ -100,7 +91,7 @@ export function PlanningGrid({
               <th
                 key={j.dateISO}
                 className={cn(
-                  "min-w-[34px] border-b border-hairline px-1.5 py-1.5 text-center font-semibold",
+                  "min-w-[34px] [@media(pointer:coarse)]:min-w-[44px] border-b border-hairline px-1.5 py-1.5 text-center font-semibold",
                   j.cle ? "bg-accent/10 text-accent" : "text-ink-48",
                 )}
               >
@@ -179,7 +170,6 @@ function SectionRows({
                 <button
                   type="button"
                   onClick={() =>
-                    planificationPossible() &&
                     onCellClick({
                       posteId: poste.id,
                       posteNom: poste.nom,
@@ -192,7 +182,7 @@ function SectionRows({
                   aria-label={`${poste.nom}, ${j.jour} — ${
                     shift ? nomAffiche(shift) : "libre"
                   }`}
-                  className="flex h-9 w-full cursor-default items-center justify-center px-1 transition-colors md:cursor-pointer md:hover:bg-accent/5"
+                  className="flex h-9 w-full cursor-pointer items-center justify-center px-1 transition-colors hover:bg-accent/5 [@media(pointer:coarse)]:h-11"
                 >
                   {shift && (
                     <span

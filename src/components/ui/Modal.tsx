@@ -64,7 +64,7 @@ export function Modal({
       <div
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "max-h-[80vh] overflow-auto rounded-lg bg-canvas p-[22px] shadow-[0_12px_40px_rgba(0,0,0,0.2)]",
+          "max-h-[80dvh] max-w-full overflow-auto rounded-lg bg-canvas p-[22px] shadow-[0_12px_40px_rgba(0,0,0,0.2)]",
           sizes[size],
         )}
       >

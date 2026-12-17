@@ -22,7 +22,7 @@ export interface ResponsableShellProps {
 /**
  * Squelette de l'espace Responsable, responsive :
  * - ≥ md : sidebar 248px + contenu (inchangé)
- * - < md : en-tête avec menu + contenu + barre d'onglets basse (suivi)
+ * - < md : en-tête avec menu + contenu + barre d'onglets basse
  */
 export function ResponsableShell({
   user,
