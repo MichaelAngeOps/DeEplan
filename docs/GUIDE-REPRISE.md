@@ -18,8 +18,8 @@ entreprise.
   planning, répond aux formulaires.
 - Un même compte peut cumuler les deux rôles.
 
-Usage prévu : la planification se fait sur ordinateur, le responsable suit ensuite au téléphone,
-et le star peut tout faire sur tous ses appareils. Objectif de charge : 1 000 utilisateurs.
+Usage prévu : le responsable et le star peuvent tout faire sur tous leurs appareils (ordinateur,
+tablette, téléphone), assignation des shifts comprise. Objectif de charge : 1 000 utilisateurs.
 
 ## 2. Architecture
 
@@ -81,7 +81,8 @@ en obtenir l'accès.
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | `.env.local`, Vercel | Publique |
 | `VAPID_PRIVATE_KEY` | `.env.local`, Vercel | **Secrète** |
 | `VAPID_SUBJECT` | `.env.local`, Vercel | Contact des notifications push |
-| `SUPABASE_SERVICE_ROLE_KEY` | `.env.local`, Vercel | **Secrète**, tous les droits sur la base. Facultative : sans elle, seuls les push aux responsables sont inactifs |
+| `SUPABASE_SERVICE_ROLE_KEY` | `.env.local`, Vercel | **Secrète**, tous les droits sur la base. Facultative : sans elle, les push de conflit, d'échange de shift et de rappel sont inactifs |
+| `CRON_SECRET` | Vercel | **Secrète**. Protège `/api/cron/rappels-dispos`, appelée chaque jour à 15 h UTC par Vercel pour envoyer les push des rappels de disponibilités (créés à 14 h UTC par la base) |
 
 Les secrets vont dans un gestionnaire de mots de passe, jamais dans un fichier versionné.
 

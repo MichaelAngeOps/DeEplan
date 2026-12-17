@@ -10,6 +10,9 @@ const etat = vi.hoisted(() => ({
   inserts: [] as unknown[],
   lecturesAbonnementsAdmin: 0,
   suppressionsAdmin: 0,
+  rappels: [] as { utilisateur_id: string; contenu: string }[],
+  filtres: [] as unknown[][],
+  envois: [] as { title: string; body: string; url: string }[],
 }));
 
 vi.mock("next/server", () => ({
@@ -21,7 +24,8 @@ vi.mock("next/server", () => ({
 vi.mock("web-push", () => ({
   default: {
     setVapidDetails: () => {},
-    sendNotification: async (abonnement: { endpoint: string }) => {
+    sendNotification: async (abonnement: { endpoint: string }, payload: string) => {
+      etat.envois.push(JSON.parse(payload));
       etat.enCours += 1;
       etat.maximum = Math.max(etat.maximum, etat.enCours);
       await new Promise((r) => setTimeout(r, 3));
@@ -55,7 +59,11 @@ vi.mock("@/lib/supabase/server", () => ({
 // Chaîne de requête minimale : chaque méthode renvoie la chaîne, `await` donne le résultat.
 function chaine(resultat: () => unknown) {
   const c: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "in", "gte", "delete"]) c[m] = () => c;
+  for (const m of ["select", "eq", "in", "gte", "delete", "order", "range"])
+    c[m] = (...args: unknown[]) => {
+      etat.filtres.push([m, ...args]);
+      return c;
+    };
   c.then = (ok: (v: unknown) => void) => ok(resultat());
   return c;
 }
@@ -72,6 +80,7 @@ vi.mock("@/lib/supabase/admin", () => ({
           })),
           error: null,
         }));
+      if (table === "notifications") return chaine(() => ({ data: etat.rappels, error: null }));
       return {
         select: () => {
           etat.lecturesAbonnementsAdmin += 1;
@@ -89,7 +98,7 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 
-const { notifierPlusieurs, pousserConflitsAuxResponsables } = await import("@/lib/notify");
+const { notifierPlusieurs, pousserConflitsAuxResponsables, pousserRappelsDispos } = await import("@/lib/notify");
 
 async function executerApresReponse() {
   const taches = etat.taches.splice(0);
@@ -115,6 +124,9 @@ describe("envoi des push", () => {
       inserts: [],
       lecturesAbonnementsAdmin: 0,
       suppressionsAdmin: 0,
+      rappels: [],
+      filtres: [],
+      envois: [],
     });
     console_ = vi.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -161,5 +173,30 @@ describe("envoi des push", () => {
     await pousserConflitsAuxResponsables("star-1", ["2099-01-01"]);
     await executerApresReponse();
     expect(etat.suppressionsAdmin).toBe(3);
+  });
+
+  it("envoie les rappels de disponibilités du jour, non lus, par lots de 100 stars", async () => {
+    etat.rappels = Array.from({ length: 150 }, (_, i) => ({
+      utilisateur_id: `star-${i}`,
+      contenu: "Rappel : dispos de janvier.",
+    }));
+    const res = await pousserRappelsDispos(new Date("2026-12-24T15:30:00Z"));
+
+    expect(res).toEqual({ actif: true, rappels: 150, appareils: 2 }); // un appareil par lot simulé
+    expect(etat.filtres).toContainEqual(["eq", "type", "rappel_dispos"]);
+    expect(etat.filtres).toContainEqual(["eq", "lu", false]);
+    expect(etat.filtres).toContainEqual(["gte", "date_creation", "2026-12-24T09:30:00.000Z"]);
+    const lots = etat.filtres.filter(([m, c]) => m === "in" && c === "user_id");
+    expect(lots.map((l) => (l[2] as string[]).length)).toEqual([100, 50]);
+    expect(etat.envois[0]).toMatchObject({
+      title: "Disponibilités",
+      body: "Rappel : dispos de janvier.",
+      url: "/star/disponibilites",
+    });
+  });
+
+  it("un jour sans rappel n'envoie rien", async () => {
+    expect(await pousserRappelsDispos()).toEqual({ actif: true, rappels: 0, appareils: 0 });
+    expect(etat.envois).toEqual([]);
   });
 });

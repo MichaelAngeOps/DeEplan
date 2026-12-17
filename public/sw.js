@@ -18,6 +18,8 @@ self.addEventListener("push", (event) => {
     icon: "/icon-192.png",
     badge: "/icon-192.png",
     tag: data.tag || undefined,
+    // Même sujet qu'une notification encore affichée : elle est remplacée, mais sonne de nouveau.
+    renotify: Boolean(data.tag),
     data: { url: data.url || "/star/notifications" },
   };
   event.waitUntil(self.registration.showNotification(titre, options));

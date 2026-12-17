@@ -5,6 +5,7 @@ import webpush from "web-push";
 import { aujourdhuiISO } from "@/lib/dates";
 import { enParallele } from "@/lib/parallele";
 import { messageConflit } from "@/lib/planning-shared";
+import { lireTout } from "@/lib/supabase/pagination";
 import { clientAdmin } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -319,6 +320,19 @@ export async function pousserAvecAdmin(
   const admin = clientAdmin();
   if (!admin) return;
 
+  apresReponse("notify/push-admin", async () => {
+    await envoyerAvecAdmin(admin, utilisateurIds, type, contenu, lien);
+  });
+}
+
+/** Envoie à tous les appareils des utilisateurs. Renvoie le nombre d'appareils visés. */
+async function envoyerAvecAdmin(
+  admin: NonNullable<ReturnType<typeof clientAdmin>>,
+  utilisateurIds: string[],
+  type: TypeNotification,
+  contenu: string,
+  lien: string,
+): Promise<number> {
   const payload = JSON.stringify({
     title: TITRE_PUSH[type] ?? "DeEplan",
     body: contenu.slice(0, 180),
@@ -326,25 +340,72 @@ export async function pousserAvecAdmin(
     tag: type,
   });
 
-  apresReponse("notify/push-admin", async () => {
-    const { data, error } = await admin
-      .from("push_subscriptions")
-      .select("id, endpoint, p256dh, auth")
-      .in("user_id", utilisateurIds)
-      .eq("type", "web");
-    if (error) throw error;
-    const abonnements = (data ?? []).flatMap((a) =>
-      a.p256dh && a.auth
-        ? [{ id: a.id, endpoint: a.endpoint, p256dh: a.p256dh, auth: a.auth }]
-        : [],
-    );
-    await enParallele(abonnements, ENVOIS_SIMULTANES, (abonnement) =>
-      envoyerA(
-        abonnement,
-        payload,
-        () => admin.from("push_subscriptions").delete().eq("id", abonnement.id),
-        "notify/push-admin",
-      ),
-    );
-  });
+  const { data, error } = await admin
+    .from("push_subscriptions")
+    .select("id, endpoint, p256dh, auth")
+    .in("user_id", utilisateurIds)
+    .eq("type", "web");
+  if (error) throw error;
+  const abonnements = (data ?? []).flatMap((a) =>
+    a.p256dh && a.auth
+      ? [{ id: a.id, endpoint: a.endpoint, p256dh: a.p256dh, auth: a.auth }]
+      : [],
+  );
+  await enParallele(abonnements, ENVOIS_SIMULTANES, (abonnement) =>
+    envoyerA(
+      abonnement,
+      payload,
+      () => admin.from("push_subscriptions").delete().eq("id", abonnement.id),
+      "notify/push-admin",
+    ),
+  );
+  return abonnements.length;
+}
+
+/** Stars par lecture d'abonnements : la liste passe dans l'adresse de la requête. */
+const STARS_PAR_LOT = 100;
+/** Les rappels du jour : créés à 14 h UTC par la base, envoyés entre 15 h et 16 h UTC. */
+const RAPPELS_DEPUIS_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Push des rappels de disponibilités (V5) créés aujourd'hui par `rappels_disponibilites()`. Un
+ * rappel déjà lu dans l'app n'est pas envoyé. Appelée par la tâche quotidienne de Vercel.
+ */
+export async function pousserRappelsDispos(
+  maintenant: Date = new Date(),
+): Promise<{ actif: boolean; rappels: number; appareils: number }> {
+  const admin = clientAdmin();
+  if (!admin || !vapidConfig()) return { actif: false, rappels: 0, appareils: 0 };
+
+  const depuis = new Date(maintenant.getTime() - RAPPELS_DEPUIS_MS).toISOString();
+  const rappels = await lireTout((de, a) =>
+    admin
+      .from("notifications")
+      .select("utilisateur_id, contenu")
+      .eq("type", "rappel_dispos")
+      .eq("lu", false)
+      .gte("date_creation", depuis)
+      .order("id")
+      .range(de, a),
+  );
+
+  // Tous les rappels d'un même jour ont le même texte.
+  const parTexte = new Map<string, string[]>();
+  for (const r of rappels) {
+    const ids = parTexte.get(r.contenu);
+    if (ids) ids.push(r.utilisateur_id);
+    else parTexte.set(r.contenu, [r.utilisateur_id]);
+  }
+
+  let appareils = 0;
+  for (const [contenu, ids] of parTexte)
+    for (let i = 0; i < ids.length; i += STARS_PAR_LOT)
+      appareils += await envoyerAvecAdmin(
+        admin,
+        ids.slice(i, i + STARS_PAR_LOT),
+        "rappel_dispos",
+        contenu,
+        "/star/disponibilites",
+      );
+  return { actif: true, rappels: rappels.length, appareils };
 }
