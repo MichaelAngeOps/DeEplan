@@ -58,7 +58,9 @@ const supabase = demarrerFauxSupabase();
 try {
   await essai("premier lancement sans réseau : page locale", [lancer, voir("Connexion impossible", 60000)], "1-sans-reseau");
   await brancher();
-  await essai("« Réessayer » ouvre la page de connexion", [toucher("Réessayer"), voir("Continuer avec Google", 60000)], "2-connexion");
+  // L'app se reconnecte aussi toute seule : le bouton « Réessayer » a pu disparaître.
+  await essai("réseau revenu : l'app ouvre le site", [voir("Se connecter", 60000)], "2-accueil");
+  await essai("page de connexion", [toucher("Se connecter"), voir("Continuer avec Google")], "2-connexion");
   await essai("la connexion Google s'ouvre", [toucher("Continuer avec Google"), voir("Accepter")], "3-google");
   if (supabase.connexions.get(supabase.etat.dernierCode)?.retour !== "com.deeplan.app://auth/callback") throw new Error("adresse de retour");
   await essai("retour dans l'app, connecté", [toucher("Accepter"),
