@@ -53,7 +53,7 @@ const PARCOURS = [
   voir("Porte"), ...etape("5-calendrier"),
   toucher("Porte"), voir("Donner mon shift"), toucher("Donner mon shift"),
   // La fenêtre de partage appartient au système et reste invisible pour Maestro : vérifier la capture.
-  demander("attendre"), ...etape("6-partage-a-verifier"), "stopApp", lancer, voir("Porte"), ...etape("7-toujours-connecte"),
+  demander("attendre"), ...etape("6-partage-a-verifier"),
   demander("attendre"), "stopApp", lancer, lire("Porte"), ...etape("7-toujours-connecte"),
   demander("attendre"), "stopApp", demander("couper"),
   lancer, lire("Hors ligne"), lire("Porte"), ...etape("8-hors-ligne"),
