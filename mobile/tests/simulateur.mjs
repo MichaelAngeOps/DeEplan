@@ -46,8 +46,9 @@ const PARCOURS = [
   lancer, voir("Connexion impossible", 60000), ...etape("1-sans-reseau"),
   demander("brancher"), voir("Se connecter", 60000), ...etape("2-accueil"),
   toucher("Se connecter"), voir("Continuer avec Google"), ...etape("3-connexion"),
-  toucher("Continuer avec Google"), voir("Accepter"), ...etape("4-google"),
-  demander("attendre"), { tapOn: { text: "Accepter", retryTapIfNoChange: true } }, { runFlow: { when: { visible: "Ouvrir|Open" }, commands: [{ tapOn: "Ouvrir|Open" }] } },
+  toucher("Continuer avec Google"), demander("google"), ...etape("4-google"),
+  // Fenêtre du système, mal lue par Maestro : toute la page d'essai est un lien, on touche au même endroit.
+  { repeat: { times: 4, while: { notVisible: contient("Porte") }, commands: [{ tapOn: { point: "50%,75%" } }, demander("attendre")] } },
   voir("Porte"), ...etape("5-calendrier"),
   toucher("Porte"), voir("Donner mon shift"), toucher("Donner mon shift"),
   // La fenêtre de partage appartient au système et reste invisible pour Maestro : vérifier la capture.
@@ -67,6 +68,10 @@ const commandes = createServer(async (req, res) => {
     if (ordre === "brancher") await brancher();
     if (ordre === "couper") await couper();
     if (ordre === "attendre") await pause(6000);
+    if (ordre === "google") { // la page de connexion a été demandée, puis le temps de s'afficher
+      for (let i = 0; i < 100 && !supabase.etat.dernierCode; i++) await pause(300);
+      await pause(4000);
+    }
     if (ordre === "etape") { capture(nom); reussies++; console.log("  OK   ", nom); }
   } catch (e) { console.log("  ERREUR", ordre, e.message); }
   res.end("ok");
