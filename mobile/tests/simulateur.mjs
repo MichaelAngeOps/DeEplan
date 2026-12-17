@@ -3,6 +3,7 @@
 // Prérequis : site construit avec NEXT_PUBLIC_SUPABASE_URL=http://localhost:54399, simulateur démarré,
 // app installée avec DEEPLAN_URL=http://localhost:3107. Captures dans `captures/`.
 import { execFileSync, spawn } from "node:child_process";
+import { createServer } from "node:http";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,7 +15,6 @@ const CAPTURES = join(import.meta.dirname, "../captures");
 mkdirSync(CAPTURES, { recursive: true });
 const simctl = (...a) => execFileSync("xcrun", ["simctl", ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-const capture = (nom) => simctl("io", "booted", "screenshot", join(CAPTURES, `ios-${nom}.png`));
 
 let site = null;
 async function brancher() {
@@ -31,57 +31,62 @@ async function couper() {
   await fini;
 }
 
-let reussis = 0, echecs = 0;
-/** Suite d'actions Maestro : réussie si toutes passent. */
-async function essai(nom, actions, image) {
-  const fichier = join(tmpdir(), "flux.yaml");
-  writeFileSync(fichier, `appId: ${APP}\n---\n${actions.map((a) => `- ${JSON.stringify(a)}`).join("\n")}\n`);
-  let ok = true, sortie = "";
-  try { execFileSync("maestro", ["test", fichier], { encoding: "utf8", timeout: 240000 }); }
-  catch (e) { ok = false; sortie = `${e.stdout ?? ""}${e.stderr ?? ""}`; }
-  if (ok) reussis++; else echecs++;
-  console.log(ok ? "  OK   " : "  ECHEC", nom);
-  if (image || !ok) { await pause(800); capture(ok ? image : `echec-${echecs}`); }
-  if (!ok) {
-    console.log(sortie.split("\n").slice(-25).join("\n"));
-    try { console.log(execFileSync("maestro", ["hierarchy"], { encoding: "utf8", timeout: 60000 }).match(/"(?:text|accessibilityText)" ?: ?"[^"]+"/g)?.slice(0, 60).join(" | ")); } catch { /* sans détail */ }
-    throw new Error(nom);
-  }
-}
 const contient = (t) => `(?s).*${t}.*`;
 const voir = (t, ms = 30000) => ({ extendedWaitUntil: { visible: contient(t), timeout: ms } });
+const nePlusVoir = (t, ms = 45000) => ({ extendedWaitUntil: { notVisible: contient(t), timeout: ms } });
 const toucher = (t) => ({ tapOn: { text: contient(t), retryTapIfNoChange: false } });
+/** Demande à ce script d'agir pendant le parcours : réseau, attente, étape réussie. */
+const demander = (ordre) => ({ evalScript: `\${http.get("http://localhost:3108/${ordre}")}` });
+const etape = (nom) => [{ takeScreenshot: `ios-${nom}` }, demander(`etape/${nom}`)];
 const lancer = { launchApp: { appId: APP, stopApp: true } };
-const fermer = async () => { await pause(1500); simctl("terminate", "booted", APP); };
+
+const PARCOURS = [
+  lancer, voir("Connexion impossible", 60000), ...etape("1-sans-reseau"),
+  demander("brancher"), voir("Se connecter", 60000), ...etape("2-accueil"),
+  toucher("Se connecter"), voir("Continuer avec Google"), ...etape("3-connexion"),
+  toucher("Continuer avec Google"), voir("Accepter"), ...etape("4-google"),
+  toucher("Accepter"), { runFlow: { when: { visible: "Ouvrir|Open" }, commands: [{ tapOn: "Ouvrir|Open" }] } },
+  voir("Porte"), ...etape("5-calendrier"),
+  toucher("Porte"), voir("Donner mon shift"), toucher("Donner mon shift"), voir("Copy|Copier"), ...etape("6-partage"),
+  demander("attendre"), "stopApp", lancer, voir("Porte"), ...etape("7-toujours-connecte"),
+  demander("attendre"), "stopApp", demander("couper"),
+  lancer, voir("Hors ligne"), voir("Porte"), ...etape("8-hors-ligne"),
+  demander("brancher"), nePlusVoir("Hors ligne"), voir("Porte"), ...etape("9-reconnexion"),
+  toucher("Notifs"), nePlusVoir("Porte"), { swipe: { start: "1%, 50%", end: "90%, 50%" } }, voir("Porte"), ...etape("10-glisser-retour"),
+];
+const ATTENDUES = PARCOURS.filter((a) => a.takeScreenshot).length;
 
 const supabase = demarrerFauxSupabase();
-try {
-  await essai("premier lancement sans réseau : page locale", [lancer, voir("Connexion impossible", 60000)], "1-sans-reseau");
-  await brancher();
-  // L'app se reconnecte aussi toute seule : le bouton « Réessayer » a pu disparaître.
-  await essai("réseau revenu : l'app ouvre le site", [voir("Se connecter", 60000)], "2-accueil");
-  await essai("page de connexion", [toucher("Se connecter"), voir("Continuer avec Google")], "2-connexion");
-  await essai("la connexion Google s'ouvre", [toucher("Continuer avec Google"), voir("Accepter")], "3-google");
-  if (supabase.connexions.get(supabase.etat.dernierCode)?.retour !== "com.deeplan.app://auth/callback") throw new Error("adresse de retour");
-  await essai("retour dans l'app, connecté", [toucher("Accepter"),
-    { runFlow: { when: { visible: "Ouvrir|Open" }, commands: [{ tapOn: "Ouvrir|Open" }] } }, voir("Porte")], "4-calendrier");
-  await essai("le partage du téléphone s'ouvre", [toucher("Porte"), voir("Donner mon shift"), toucher("Donner mon shift"), voir("Copy|Copier")], "5-partage");
-  await fermer();
-  await essai("toujours connecté après fermeture", [lancer, voir("Porte")], "6-relance");
-  await pause(6000); // préparation du mode hors ligne
-  await fermer();
-  await couper();
-  await essai("sans réseau : calendrier au lancement", [lancer, voir("Hors ligne"), voir("Porte")], "7-hors-ligne");
-  await brancher();
-  await essai("reconnexion automatique", [{ extendedWaitUntil: { notVisible: contient("Hors ligne"), timeout: 45000 } }, voir("Porte")]);
-  await essai("glisser depuis le bord : page précédente", [toucher("Notifs"), { extendedWaitUntil: { notVisible: contient("Porte"), timeout: 20000 } },
-    { swipe: { start: "1%, 50%", end: "90%, 50%" } }, voir("Porte")]);
-} catch (e) {
-  if (!echecs) echecs++;
-  console.log("arrêt :", e.message);
-} finally {
-  site?.kill("SIGKILL");
-  supabase.arreter();
+let reussies = 0;
+const commandes = createServer(async (req, res) => {
+  const [, ordre, nom] = req.url.split("/");
+  try {
+    if (ordre === "brancher") await brancher();
+    if (ordre === "couper") await couper();
+    if (ordre === "attendre") await pause(6000);
+    if (ordre === "etape") { reussies++; console.log("  OK   ", nom); }
+  } catch (e) { console.log("  ERREUR", ordre, e.message); }
+  res.end("ok");
+}).listen(3108);
+
+const fichier = join(tmpdir(), "parcours.yaml");
+writeFileSync(fichier, `appId: ${APP}\n---\n${PARCOURS.map((a) => `- ${JSON.stringify(a)}`).join("\n")}\n`);
+const sortie = [];
+const code = await new Promise((fin) => {
+  const m = spawn("maestro", ["test", fichier], { cwd: CAPTURES, env: { ...process.env, MAESTRO_DRIVER_STARTUP_TIMEOUT: "600000" } });
+  for (const flux of [m.stdout, m.stderr]) flux.on("data", (d) => sortie.push(d));
+  m.on("exit", fin);
+});
+if (code) {
+  simctl("io", "booted", "screenshot", join(CAPTURES, "ios-echec.png"));
+  console.log("  ECHEC après l'étape", reussies);
+  console.log(Buffer.concat(sortie).toString().split("\n").slice(-60).join("\n"));
 }
-console.log(`\n${reussis} OK, ${echecs} échec(s)`);
-process.exit(echecs ? 1 : 0);
+const retour = supabase.connexions.get(supabase.etat.dernierCode)?.retour;
+const retourOk = retour === "com.deeplan.app://auth/callback";
+console.log(retourOk ? "  OK   " : "  ECHEC", "adresse de retour de la connexion", retourOk ? "" : retour);
+site?.kill("SIGKILL");
+supabase.arreter();
+commandes.close();
+console.log(`\n${reussies}/${ATTENDUES} étapes`);
+process.exit(!code && retourOk && reussies === ATTENDUES ? 0 : 1);
