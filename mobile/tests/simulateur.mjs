@@ -47,7 +47,7 @@ const PARCOURS = [
   demander("brancher"), voir("Se connecter", 60000), ...etape("2-accueil"),
   toucher("Se connecter"), voir("Continuer avec Google"), ...etape("3-connexion"),
   toucher("Continuer avec Google"), voir("Accepter"), ...etape("4-google"),
-  toucher("Accepter"), { runFlow: { when: { visible: "Ouvrir|Open" }, commands: [{ tapOn: "Ouvrir|Open" }] } },
+  demander("attendre"), { tapOn: { text: "Accepter", retryTapIfNoChange: true } }, { runFlow: { when: { visible: "Ouvrir|Open" }, commands: [{ tapOn: "Ouvrir|Open" }] } },
   voir("Porte"), ...etape("5-calendrier"),
   toucher("Porte"), voir("Donner mon shift"), toucher("Donner mon shift"),
   // La fenêtre de partage appartient au système et reste invisible pour Maestro : vérifier la capture.
