@@ -7,7 +7,7 @@ import { ArrowLeftRight, LogOut, UserRound, X } from "lucide-react";
 import { Avatar } from "@/components/ui";
 import { FormDeconnexion } from "./FormDeconnexion";
 import { cn } from "@/lib/cn";
-import { NAV_PAR_ESPACE, titrePage, type Espace } from "@/lib/navigation";
+import { NAV_PAR_ESPACE, type Espace } from "@/lib/navigation";
 import type { SidebarUser } from "./Sidebar";
 
 export interface ProfilLiens {
@@ -16,9 +16,11 @@ export interface ProfilLiens {
 }
 
 /**
- * En-tête des espaces sur téléphone (< md) : titre de la page courante et
- * bouton avatar qui ouvre le menu (pages hors barre d'onglets, autre espace,
- * déconnexion). Sur ordinateur, ces entrées sont dans la barre latérale.
+ * Bouton avatar des espaces sur téléphone (< md), en haut à droite, à la hauteur
+ * du titre de la page (pas de barre d'en-tête). Placé en tête du contenu et
+ * flottant : le titre et sa rangée de boutons se rangent à sa gauche. Il ouvre le menu (pages hors
+ * barre d'onglets, autre espace, compte, déconnexion). Sur ordinateur, ces
+ * entrées sont dans la barre latérale.
  */
 export function EnteteMobile({
   espace,
@@ -55,10 +57,7 @@ export function EnteteMobile({
   const fermer = () => setOuvert(false);
 
   return (
-    <header className="sticky top-0 z-40 flex flex-none items-center justify-between gap-3 border-b border-hairline bg-canvas px-5 py-3 md:hidden">
-      <span className="truncate font-display text-[15px] font-semibold text-ink">
-        {titrePage(pathname, espace)}
-      </span>
+    <div className="float-right -mb-2 ml-3 md:hidden">
       <button
         ref={bouton}
         type="button"
@@ -68,7 +67,7 @@ export function EnteteMobile({
         aria-label="Ouvrir le menu"
         className="relative flex-none rounded-full"
       >
-        <Avatar name={user.name} size="sm" />
+        <Avatar name={user.name} size="md" className="border border-hairline shadow-sm" />
         {pastilleMenu > 0 && (
           <span className="absolute -right-1 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-accent px-1 text-[8px] font-bold text-white">
             {pastilleMenu > 9 ? "9+" : pastilleMenu}
@@ -88,7 +87,7 @@ export function EnteteMobile({
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
-            className="relative rounded-t-lg bg-canvas px-5 pb-8 pt-4 shadow-lg"
+            className="relative rounded-t-lg bg-canvas px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4 shadow-lg"
           >
             <div className="flex items-center gap-3 border-b border-hairline pb-4">
               <Avatar name={user.name} size="md" />
@@ -163,6 +162,6 @@ export function EnteteMobile({
           </div>
         </div>
       )}
-    </header>
+    </div>
   );
 }

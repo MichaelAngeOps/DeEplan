@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
 import { CONFIDENTIALITE as C } from "@/lib/confidentialite";
+import { LienRetour } from "./LienRetour";
 
 export const metadata: Metadata = {
   title: "Politique de confidentialité — DeEplan",
@@ -21,13 +20,7 @@ export default function ConfidentialitePage() {
   return (
     <div className="min-h-screen bg-parchment px-5 py-8 text-ink sm:py-12">
       <main className="mx-auto flex max-w-[720px] flex-col gap-5">
-        <Link
-          href="/"
-          className="flex w-fit items-center gap-1 text-caption font-semibold text-ink-48 hover:text-ink"
-        >
-          <ChevronLeft size={15} />
-          Accueil
-        </Link>
+        <LienRetour />
 
         <header className="flex flex-col gap-2">
           <div className="flex items-center gap-3">

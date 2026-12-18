@@ -140,6 +140,21 @@ body {
   font-feature-settings: var(--font-features);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* Page plein écran (viewport-fit=cover, app iPhone) : rien sous l'heure, l'encoche
+     ni la barre d'accueil. Ailleurs, ces valeurs valent 0. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+/* Bande opaque sous l'heure : le contenu qui défile n'y passe pas. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: env(safe-area-inset-top);
+  background: var(--bg-alt);
+  z-index: 45;
+  pointer-events: none;
 }
 ::-webkit-scrollbar {
   height: 10px;

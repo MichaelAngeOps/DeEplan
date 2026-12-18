@@ -70,6 +70,11 @@ const config: Config = {
     },
 
     extend: {
+      // Hauteur d'écran moins l'encoche et la barre d'accueil de l'iPhone (le body les
+      // réserve déjà, voir globals.css) : sinon toute page déborde et défile un peu.
+      minHeight: {
+        screen: "calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom))",
+      },
       // Échelle du design system, EN PLUS de l'échelle Tailwind par défaut
       // (on garde 0,1,2… pour porter finement le markup de la maquette).
       spacing: {

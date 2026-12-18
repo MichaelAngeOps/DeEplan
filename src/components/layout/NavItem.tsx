@@ -33,17 +33,18 @@ export function NavItem({
         href={href}
         aria-current={isActive ? "page" : undefined}
         className={cn(
-          "relative flex flex-1 flex-col items-center gap-1 py-2.5 text-[9.5px] font-semibold",
-          isActive ? "text-accent" : "text-ink-48",
+          "relative flex min-w-0 flex-1 flex-col items-center gap-[3px] rounded-full px-1 py-2 text-[10.5px] font-medium leading-none",
+          "transition-colors duration-fast ease-smooth",
+          isActive ? "bg-ink/[0.07] text-accent" : "text-ink",
         )}
       >
         {compteur && (
-          <span className="absolute right-[22%] top-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-accent px-1 text-[8px] font-bold text-white">
+          <span className="absolute right-[18%] top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-accent px-1 text-[8px] font-bold text-white">
             {compteur}
           </span>
         )}
         {icon}
-        {label}
+        <span className="max-w-full truncate">{label}</span>
       </Link>
     );
   }

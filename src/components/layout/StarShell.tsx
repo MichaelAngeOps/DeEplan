@@ -1,6 +1,6 @@
 import { STAR_NAV } from "@/lib/navigation";
 import { EnteteMobile, type ProfilLiens } from "./MenuMobile";
-import { MobileTabBar } from "./MobileTabBar";
+import { ESPACE_BARRE_ONGLETS, MobileTabBar } from "./MobileTabBar";
 import { ProfilFooter } from "./ProfilFooter";
 import { Sidebar, type SidebarUser } from "./Sidebar";
 
@@ -16,7 +16,7 @@ export interface StarShellProps {
 /**
  * Squelette de l'espace Star, responsive :
  * - ≥ md : sidebar 220px + contenu
- * - < md : en-tête (titre de la page, menu) + contenu + tab bar basse
+ * - < md : contenu (avatar du menu en haut à droite) + barre d'onglets flottante
  */
 export function StarShell({ user, profil, badges, children }: StarShellProps) {
   return (
@@ -32,13 +32,12 @@ export function StarShell({ user, profil, badges, children }: StarShellProps) {
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <EnteteMobile espace="star" user={user} profil={profil} />
+        <main className={`min-h-0 min-w-0 flex-1 overflow-y-auto p-6 ${ESPACE_BARRE_ONGLETS}`}>
+          <EnteteMobile espace="star" user={user} profil={profil} />
+          {children}
+        </main>
 
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-6">{children}</main>
-
-        <div className="sticky bottom-0 z-30 md:hidden">
-          <MobileTabBar items={STAR_NAV} badges={badges} />
-        </div>
+        <MobileTabBar items={STAR_NAV} badges={badges} />
       </div>
     </div>
   );

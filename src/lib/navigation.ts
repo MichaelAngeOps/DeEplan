@@ -58,11 +58,3 @@ export const NAV_PAR_ESPACE: Record<Espace, NavEntry[]> = {
   responsable: RESPONSABLE_NAV,
   star: STAR_NAV,
 };
-
-/** Titre de la page courante pour l'en-tête mobile (entrée la plus précise). */
-export function titrePage(pathname: string, espace: Espace): string {
-  const entree = NAV_PAR_ESPACE[espace]
-    .filter((e) => pathname === e.href || pathname.startsWith(e.href + "/"))
-    .sort((a, b) => b.href.length - a.href.length)[0];
-  return entree?.label ?? "DeEplan";
-}

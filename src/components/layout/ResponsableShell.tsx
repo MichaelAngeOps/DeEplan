@@ -22,7 +22,7 @@ export interface ResponsableShellProps {
 /**
  * Squelette de l'espace Responsable, responsive :
  * - ≥ md : sidebar 248px + contenu (inchangé)
- * - < md : en-tête avec menu + contenu + barre d'onglets basse
+ * - < md : contenu (avatar du menu en haut à droite) + barre d'onglets flottante
  */
 export function ResponsableShell({
   user,
@@ -44,24 +44,21 @@ export function ResponsableShell({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <EnteteMobile
-          espace="responsable"
-          user={user}
-          menu={RESPONSABLE_MENU}
-          badges={badgesMenu}
-          profil={profil}
-        />
-
-        <main className="relative min-w-0 flex-1 px-5 pb-20 pt-6 md:pt-9 lg:px-11">
+        <main className="relative min-w-0 flex-1 px-5 pb-28 pt-6 md:pb-20 md:pt-9 lg:px-11">
+          <EnteteMobile
+            espace="responsable"
+            user={user}
+            menu={RESPONSABLE_MENU}
+            badges={badgesMenu}
+            profil={profil}
+          />
           {children}
         </main>
 
-        <div className="sticky bottom-0 z-30 md:hidden">
-          <MobileTabBar
-            items={RESPONSABLE_NAV.filter((e) => RESPONSABLE_ONGLETS.includes(e.href))}
-            badges={badges}
-          />
-        </div>
+        <MobileTabBar
+          items={RESPONSABLE_NAV.filter((e) => RESPONSABLE_ONGLETS.includes(e.href))}
+          badges={badges}
+        />
       </div>
     </div>
   );

@@ -3,7 +3,6 @@ import {
   RESPONSABLE_MENU,
   RESPONSABLE_NAV,
   RESPONSABLE_ONGLETS,
-  titrePage,
 } from "@/lib/navigation";
 
 describe("navigation mobile du responsable (M2)", () => {
@@ -24,25 +23,5 @@ describe("navigation mobile du responsable (M2)", () => {
       "/responsable/validations",
       "/responsable/annonces",
     ]);
-  });
-});
-
-describe("titre de l'en-tête mobile", () => {
-  it("prend le libellé de la page", () => {
-    expect(titrePage("/responsable/planning", "responsable")).toBe("Planification mensuelle");
-    expect(titrePage("/star/disponibilites", "star")).toBe("Mes disponibilités");
-  });
-
-  it("une sous-page prend le titre de sa section", () => {
-    expect(titrePage("/responsable/stars/abc", "responsable")).toBe("Annuaire des stars");
-    expect(titrePage("/star/formulaires/abc", "star")).toBe("Formulaires");
-  });
-
-  it("ne confond pas deux pages au début identique", () => {
-    expect(titrePage("/responsable/starsX", "responsable")).toBe("DeEplan");
-  });
-
-  it("repli sur DeEplan hors navigation", () => {
-    expect(titrePage("/ailleurs", "star")).toBe("DeEplan");
   });
 });
