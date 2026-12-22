@@ -9,6 +9,10 @@ export interface ProfilPayload {
   departement?: { nom: string; description: string };
 }
 
+/** Le nom choisi par un responsable est déjà celui d'un autre département. */
+export const NOM_DEPARTEMENT_PRIS =
+  "Un département porte déjà ce nom. Choisissez-en un autre, par exemple en ajoutant votre ville ou votre église (« COM Gatineau »).";
+
 export function validerProfil(p: ProfilPayload): string | null {
   if (!p.prenom.trim() || !p.nom.trim()) return "Prénom et nom sont requis.";
   if (p.roles.length === 0) return "Sélectionnez au moins un rôle.";

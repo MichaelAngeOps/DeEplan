@@ -590,6 +590,7 @@ export type Database = {
         }[];
       };
       is_any_responsable: { Args: Record<never, never>; Returns: boolean };
+      nom_departement_pris: { Args: { p_nom: string }; Returns: boolean };
       is_responsable_of: { Args: { dept_id: string }; Returns: boolean };
       is_star_in_departement: { Args: { dept_id: string }; Returns: boolean };
       star_a_repondu: { Args: { p_formulaire: string }; Returns: boolean };

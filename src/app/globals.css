@@ -269,3 +269,40 @@ p {
   line-height: 1.5;
   letter-spacing: 0;
 }
+
+/*
+ * Changement de page (lot U2). La nouvelle page apparaît en fondu court ; les blocs gris de
+ * chargement n'apparaissent qu'après 250 ms, pour ne pas clignoter quand les données arrivent
+ * vite. Opacité seulement (une transformation déplacerait les fenêtres en position fixe).
+ * « backwards » et non « both » : une animation qui reste appliquée après sa fin fait passer la
+ * page au-dessus du rond de l'avatar (flottant), qui ne se touche plus.
+ */
+@keyframes apparition {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pulsation {
+  50% {
+    opacity: 0.5;
+  }
+}
+.fondu-page {
+  animation: apparition 180ms ease-out backwards;
+}
+.squelette {
+  animation:
+    apparition 200ms ease-out 250ms backwards,
+    pulsation 2s cubic-bezier(0.4, 0, 0.6, 1) 450ms infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fondu-page {
+    animation: none;
+  }
+  .squelette {
+    animation: apparition 1ms linear 250ms backwards;
+  }
+}

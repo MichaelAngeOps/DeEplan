@@ -5,6 +5,7 @@ import "server-only";
 import { journaliserErreur } from "@/lib/journal";
 import { createClient } from "@/lib/supabase/server";
 import {
+  NOM_DEPARTEMENT_PRIS,
   profilDepuisMetadonnees,
   validerProfil,
   type ProfilPayload,
@@ -13,6 +14,25 @@ import {
 export type { ProfilPayload };
 
 type Client = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * Message d'erreur si un responsable choisit le nom d'un département existant, sinon `null`.
+ * Vérifié avant de créer quoi que ce soit, pour que le formulaire puisse être corrigé.
+ */
+export async function verifierNomDepartement(
+  supabase: Client,
+  p: ProfilPayload,
+): Promise<string | null> {
+  if (!p.roles.includes("responsable") || !p.departement) return null;
+  const { data, error } = await supabase.rpc("nom_departement_pris", {
+    p_nom: p.departement.nom,
+  });
+  if (error) {
+    journaliserErreur("inscription", error);
+    return "Vérification du nom du département impossible. Réessayez.";
+  }
+  return data ? NOM_DEPARTEMENT_PRIS : null;
+}
 
 /**
  * Crée `utilisateurs` + `roles_utilisateurs` (+ `departements` si responsable)
@@ -28,6 +48,8 @@ export async function creerProfil(
   if (probleme) return { erreur: probleme };
 
   const supabase = client ?? (await createClient());
+  const nomPris = await verifierNomDepartement(supabase, p);
+  if (nomPris) return { erreur: nomPris };
 
   const { error: eUtil } = await supabase.from("utilisateurs").insert({
     id: userId,
@@ -63,6 +85,8 @@ export async function creerProfil(
       .select("id")
       .single();
     if (eDept || !dept) {
+      // Même nom créé par quelqu'un d'autre au même instant (index unique).
+      if (eDept?.code === "23505") return { erreur: NOM_DEPARTEMENT_PRIS };
       if (eDept) journaliserErreur("inscription", eDept);
       return { erreur: "Création du département impossible." };
     }

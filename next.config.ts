@@ -22,6 +22,11 @@ const ENTETES_SECURITE = [
 const nextConfig: NextConfig = {
   // Évite que `next dev` génère un AGENTS.md dans le dépôt.
   agentRules: false,
+  experimental: {
+    // Une page déjà vue dans les 30 dernières secondes se réaffiche tout de suite, sans écran de
+    // chargement (lot U2). Une modification (action serveur) recharge quand même les pages touchées.
+    staleTimes: { dynamic: 30 },
+  },
   async headers() {
     return [{ source: "/:path*", headers: ENTETES_SECURITE }];
   },

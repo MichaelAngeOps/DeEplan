@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
-import { creerProfil } from "@/lib/inscription-serveur";
+import { creerProfil, verifierNomDepartement } from "@/lib/inscription-serveur";
 import { validerProfil, type ProfilPayload } from "@/lib/inscription-shared";
 import { journaliserErreur } from "@/lib/journal";
 import { validerMotDePasse } from "@/lib/mot-de-passe";
@@ -47,6 +47,9 @@ export async function sinscrire(p: InscriptionPayload): Promise<InscriptionResul
 
   const base = await origine();
   const supabase = await createClient();
+  // Avant de créer le compte : le formulaire reste rempli et le nom peut être corrigé.
+  const nomPris = await verifierNomDepartement(supabase, p);
+  if (nomPris) return { erreur: nomPris };
   const { data, error } = await supabase.auth.signUp({
     email,
     password: p.motDePasse,
