@@ -70,7 +70,7 @@ en obtenir l'accès.
 | Service | Usage |
 |---|---|
 | GitHub (`MichaelAngeOps/DeEplan`) | Code, contrôles, publication de l'app de bureau |
-| Vercel (`de-eplan.vercel.app`) | Hébergement, déploiement à chaque push sur `main` |
+| Vercel (`deeplan.ca`, ancienne adresse `de-eplan.vercel.app`) | Hébergement, déploiement à chaque push sur `main` |
 | Supabase (`deeplan-prod`, `ca-central-1`) | Base, authentification, temps réel |
 | Google Cloud | Connexion Google (OAuth) |
 

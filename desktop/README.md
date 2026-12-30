@@ -1,7 +1,7 @@
 # DeEplan — application de bureau (Electron)
 
 Coquille Electron minimale : elle charge l'app web déployée
-(`https://de-eplan.vercel.app`). **Aucun code applicatif n'est dupliqué** — une
+(`https://deeplan.ca`). **Aucun code applicatif n'est dupliqué** — une
 mise à jour du site web est immédiatement visible dans l'app.
 
 ## Ce que l'app ajoute au site

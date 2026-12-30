@@ -1,6 +1,6 @@
 // Applications Android et iOS de DeEplan. Comme l'app de bureau, elles affichent le site en ligne :
 // une modification du site n'exige pas de nouvelle version. DEEPLAN_URL sert aux essais (CI).
-const url = process.env.DEEPLAN_URL || "https://de-eplan.vercel.app";
+const url = process.env.DEEPLAN_URL || "https://deeplan.ca";
 
 /** @type {import("@capacitor/cli").CapacitorConfig} */
 module.exports = {

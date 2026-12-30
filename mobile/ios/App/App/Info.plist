@@ -65,9 +65,12 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<!-- Sans cette liste, iOS interdit aux pages le mode hors ligne (service worker).
-	     « localhost » : page locale « Connexion impossible ». Si l'adresse du site change, la mettre ici. -->
+	     « localhost » : page locale « Connexion impossible ». Si l'adresse du site change, la mettre ici.
+	     de-eplan.vercel.app : ancienne adresse, gardée le temps que toutes les apps soient à jour. -->
 	<key>WKAppBoundDomains</key>
 	<array>
+		<string>deeplan.ca</string>
+		<string>www.deeplan.ca</string>
 		<string>de-eplan.vercel.app</string>
 		<string>localhost</string>
 	</array>

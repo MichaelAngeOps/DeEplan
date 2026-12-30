@@ -51,8 +51,8 @@ fonctionne même si le lien est ouvert sur un autre appareil que celui de l'insc
 <p>Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas.</p>
 ```
 
-Vérifier : Authentication → URL Configuration → **Site URL** = `https://de-eplan.vercel.app`
-(ou le futur domaine).
+Vérifier : Authentication → URL Configuration → **Site URL** = `https://deeplan.ca`
+(domaine définitif depuis le 2026-12-30).
 
 ## 4. Activer la confirmation
 

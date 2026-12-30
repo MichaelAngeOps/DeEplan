@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { autoUpdater } = require("electron-updater");
 
-const APP_URL = process.env.DEEPLAN_URL || "https://de-eplan.vercel.app";
+const APP_URL = process.env.DEEPLAN_URL || "https://deeplan.ca";
 const APP_ORIGIN = new URL(APP_URL).origin;
 const HOTES_AUTORISES = [
   new URL(APP_ORIGIN).host,
