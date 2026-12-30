@@ -41,7 +41,8 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      // Un champ qui a déjà traité Échap (ex. liste des mentions) le signale par preventDefault.
+      if (e.key === "Escape" && !e.defaultPrevented) onClose();
     };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;

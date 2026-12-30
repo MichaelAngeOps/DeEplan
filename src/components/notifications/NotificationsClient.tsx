@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AtSign,
   ArrowLeftRight,
   Bell,
   Briefcase,
@@ -16,6 +17,7 @@ import {
   Pencil,
   TriangleAlert,
 } from "lucide-react";
+import { TexteAvecMentions } from "@/components/annonces/TexteAvecMentions";
 import { Button, EmptyState } from "@/components/ui";
 import { formatInstant } from "@/lib/dates";
 import { cn } from "@/lib/cn";
@@ -32,6 +34,7 @@ const ICONE: Record<string, ReactNode> = {
   shift_modifie: <Pencil size={15} className="text-accent" />,
   shift_retire: <CalendarX size={15} className="text-accent" />,
   annonce: <Megaphone size={15} className="text-accent" />,
+  mention: <AtSign size={15} className="text-accent" />,
   departement_cree: <Building2 size={15} className="text-accent" />,
   formulaire: <ClipboardList size={15} className="text-accent" />,
   conflit_dispo: <TriangleAlert size={15} className="text-danger" />,
@@ -127,7 +130,7 @@ export function NotificationsClient({
                     !n.lu && "font-semibold",
                   )}
                 >
-                  {n.contenu}
+                  <TexteAvecMentions texte={n.contenu} />
                 </span>
                 <span className="mt-0.5 block text-fine text-ink-48">
                   {dateLisible(n.date)}

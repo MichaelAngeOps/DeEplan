@@ -4,7 +4,8 @@ import { AnnoncesResponsable } from "@/components/annonces/AnnoncesResponsable";
 import { FormulairesResponsable } from "@/components/formulaires/FormulairesResponsable";
 import { journaliserErreur } from "@/lib/journal";
 import { getAcces } from "@/lib/auth";
-import { getAnnonces } from "@/lib/data/annonces";
+import { getAnnonces, getStarsMentionnables } from "@/lib/data/annonces";
+import type { StarMentionnable } from "@/lib/mentions";
 import { getFormulaires, type FormulaireResume } from "@/lib/data/formulaires";
 
 export const metadata = { title: "Annonces — DeEplan" };
@@ -30,6 +31,14 @@ export default async function AnnoncesPage() {
     );
   }
 
+  // Sans cette liste, on publie quand même : seules les mentions sont indisponibles.
+  let stars: StarMentionnable[] = [];
+  try {
+    stars = await getStarsMentionnables(acces.departementId);
+  } catch (e) {
+    journaliserErreur("responsable/annonces", e);
+  }
+
   let formulaires: FormulaireResume[] | null = null;
   try {
     formulaires = await getFormulaires(acces.departementId);
@@ -40,7 +49,7 @@ export default async function AnnoncesPage() {
 
   return (
     <>
-      <AnnoncesResponsable annonces={annonces} />
+      <AnnoncesResponsable annonces={annonces} stars={stars} />
       {formulaires ? (
         <FormulairesResponsable formulaires={formulaires} />
       ) : (

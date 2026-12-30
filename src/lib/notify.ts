@@ -4,6 +4,7 @@ import { after } from "next/server";
 import webpush from "web-push";
 import { aujourdhuiISO } from "@/lib/dates";
 import { enParallele } from "@/lib/parallele";
+import { sansMarques } from "@/lib/mentions";
 import { messageConflit } from "@/lib/planning-shared";
 import { lireTout } from "@/lib/supabase/pagination";
 import { clientAdmin } from "@/lib/supabase/admin";
@@ -15,6 +16,7 @@ export type TypeNotification =
   | "shift_modifie"
   | "shift_retire"
   | "annonce"
+  | "mention"
   | "departement_cree"
   | "formulaire"
   | "conflit_dispo"
@@ -45,6 +47,7 @@ const TITRE_PUSH: Partial<Record<TypeNotification, string>> = {
   shift_modifie: "Shift modifié",
   shift_retire: "Shift retiré",
   annonce: "Nouvelle annonce",
+  mention: "On vous mentionne",
   formulaire: "Nouveau formulaire",
   conflit_dispo: "Conflit de disponibilité",
   echange_shift: "Échange de shift",
@@ -107,7 +110,7 @@ async function envoyerPush(
 ): Promise<void> {
   if (!vapidConfig() || utilisateurIds.length === 0) return;
   const titre = TITRE_PUSH[type] ?? "DeEplan";
-  const corps = contenu
+  const corps = sansMarques(contenu)
     .replace(/^📣\s*/, "")
     .split("\n")[0]
     .slice(0, 180);

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { pontBureau } from "@/lib/bureau";
 import { demanderCopie } from "@/lib/hors-ligne";
 import { journaliserErreur } from "@/lib/journal";
+import { sansMarques } from "@/lib/mentions";
 import { createClient } from "@/lib/supabase/client";
 
 /**
@@ -62,7 +63,7 @@ export function RealtimeNotifications({ userId }: { userId: string }) {
             const n = payload.new as { contenu?: unknown; lien?: unknown };
             if (typeof n.contenu === "string") {
               pontBureau()?.notifier({
-                corps: n.contenu,
+                corps: sansMarques(n.contenu),
                 lien: typeof n.lien === "string" ? n.lien : null,
               });
             }

@@ -1,9 +1,9 @@
-import type { TextareaHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 import { controlBase } from "./Input";
 
 export interface TextareaProps
-  extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  extends ComponentProps<"textarea"> {
   invalid?: boolean;
 }
 

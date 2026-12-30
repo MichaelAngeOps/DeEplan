@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { getAcces, getUser } from "@/lib/auth";
+import { getStarsMentionnables } from "@/lib/data/annonces";
+import { resoudreMentions } from "@/lib/mentions";
 import { notifierPlusieurs } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/server";
 
@@ -34,6 +36,22 @@ async function garde(): Promise<
   return { ok: true, departementId: acces.departementId };
 }
 
+/** Notification d'un star mentionné : l'annonce complète, précédée de la mention. */
+function texteMention(titre: string, contenu: string): string {
+  return `📣 ${titre}\n👋 Le responsable vous mentionne dans cette annonce.\n\n${contenu}`;
+}
+
+/** Mentions vérifiées contre les stars validés du département (les autres deviennent du texte). */
+async function mentions(
+  departementId: string,
+  contenu: string,
+  mentionIds: readonly string[],
+  ancienContenu?: string,
+) {
+  const permis = mentionIds.length ? await getStarsMentionnables(departementId) : [];
+  return resoudreMentions(contenu, permis, mentionIds, ancienContenu);
+}
+
 function revalider() {
   revalidatePath(PATH_R);
   revalidatePath("/star/notifications");
@@ -43,6 +61,7 @@ function revalider() {
 export async function creerAnnonce(
   titre: string,
   contenu: string,
+  mentionIds: string[] = [],
 ): Promise<ActionResultat> {
   const g = await garde();
   if (!g.ok) return g;
@@ -52,12 +71,19 @@ export async function creerAnnonce(
   const probleme = valider(titre, contenu);
   if (probleme) return { ok: false, erreur: probleme };
 
+  let m;
+  try {
+    m = await mentions(g.departementId, contenu.trim(), mentionIds);
+  } catch {
+    return { ok: false, erreur: "Vérification des mentions impossible. Réessayez." };
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.from("annonces").insert({
     departement_id: g.departementId,
     responsable_id: user.id,
     titre: propre(titre),
-    contenu: contenu.trim(),
+    contenu: m.contenu,
   });
   if (error) return { ok: false, erreur: "Publication impossible. Réessayez." };
 
@@ -70,14 +96,15 @@ export async function creerAnnonce(
     .from("star_sections")
     .select("star_id")
     .in("section_id", (secs ?? []).map((s) => s.id));
-  const starIds = [...new Set((liens ?? []).map((l) => l.star_id))];
-  // Notification autonome : titre + contenu complet (il n'y a plus d'écran
-  // « Annonces » côté Star, tout passe par les notifications).
-  await notifierPlusieurs(
-    starIds,
-    "annonce",
-    `📣 ${propre(titre)}\n\n${contenu.trim()}`,
+  const mentionnes = new Set(m.mentionnes);
+  const starIds = [...new Set((liens ?? []).map((l) => l.star_id))].filter(
+    (id) => !mentionnes.has(id),
   );
+  // Notification autonome : titre + contenu complet (il n'y a plus d'écran
+  // « Annonces » côté Star, tout passe par les notifications). Un star mentionné reçoit
+  // une seule notification, celle de la mention, qui contient aussi l'annonce.
+  await notifierPlusieurs(starIds, "annonce", `📣 ${propre(titre)}\n\n${m.contenu}`);
+  await notifierPlusieurs(m.mentionnes, "mention", texteMention(propre(titre), m.contenu));
 
   revalider();
   return { ok: true };
@@ -87,6 +114,7 @@ export async function modifierAnnonce(
   id: string,
   titre: string,
   contenu: string,
+  mentionIds: string[] = [],
 ): Promise<ActionResultat> {
   const g = await garde();
   if (!g.ok) return g;
@@ -97,17 +125,27 @@ export async function modifierAnnonce(
   const supabase = await createClient();
   const { data: existe } = await supabase
     .from("annonces")
-    .select("id")
+    .select("id, contenu")
     .eq("id", id)
     .eq("departement_id", g.departementId)
     .maybeSingle();
   if (!existe) return { ok: false, erreur: "Annonce introuvable." };
 
+  let m;
+  try {
+    m = await mentions(g.departementId, contenu.trim(), mentionIds, existe.contenu);
+  } catch {
+    return { ok: false, erreur: "Vérification des mentions impossible. Réessayez." };
+  }
+
   const { error } = await supabase
     .from("annonces")
-    .update({ titre: propre(titre), contenu: contenu.trim() })
+    .update({ titre: propre(titre), contenu: m.contenu })
     .eq("id", id);
   if (error) return { ok: false, erreur: "Modification impossible. Réessayez." };
+
+  // Seuls les stars ajoutés à la mention sont avertis (pas de doublon pour les autres).
+  await notifierPlusieurs(m.nouveaux, "mention", texteMention(propre(titre), m.contenu));
 
   revalider();
   return { ok: true };

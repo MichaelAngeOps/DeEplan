@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { Button, EmptyState, Field, IconButton, Input, Modal, Textarea } from "@/components/ui";
+import { Button, EmptyState, Field, IconButton, Input, Modal } from "@/components/ui";
 import { ConfirmDeleteModal } from "@/components/structure/StructureModals";
 import {
   creerAnnonce,
@@ -11,6 +11,9 @@ import {
 } from "@/lib/actions/annonces";
 import { formatInstant } from "@/lib/dates";
 import type { Annonce } from "@/lib/data/annonces";
+import { nomsMentionnes, type StarMentionnable } from "@/lib/mentions";
+import { TexteAvecMentions } from "./TexteAvecMentions";
+import { ZoneMentions } from "./ZoneMentions";
 
 type Modale =
   | { type: "new" }
@@ -26,7 +29,14 @@ function dateFr(iso: string): string {
   });
 }
 
-export function AnnoncesResponsable({ annonces }: { annonces: Annonce[] }) {
+export function AnnoncesResponsable({
+  annonces,
+  stars,
+}: {
+  annonces: Annonce[];
+  /** Stars qu'on peut mentionner (vide : mentions indisponibles). */
+  stars: StarMentionnable[];
+}) {
   const [modale, setModale] = useState<Modale>(null);
   const fermer = () => setModale(null);
 
@@ -64,7 +74,7 @@ export function AnnoncesResponsable({ annonces }: { annonces: Annonce[] }) {
               <div className="min-w-0 flex-1">
                 <h2 className="text-caption-strong text-ink">{a.titre}</h2>
                 <p className="mt-1 whitespace-pre-wrap text-caption text-ink-48">
-                  {a.contenu}
+                  <TexteAvecMentions texte={a.contenu} />
                 </p>
               </div>
               <div className="flex flex-none gap-1">
@@ -89,8 +99,9 @@ export function AnnoncesResponsable({ annonces }: { annonces: Annonce[] }) {
       {modale?.type === "new" && (
         <EditeurAnnonce
           mode="new"
+          stars={stars}
           onClose={fermer}
-          onSubmit={(t, c) => creerAnnonce(t, c)}
+          onSubmit={(t, c, m) => creerAnnonce(t, c, m)}
         />
       )}
       {modale?.type === "edit" && (
@@ -98,8 +109,9 @@ export function AnnoncesResponsable({ annonces }: { annonces: Annonce[] }) {
           mode="edit"
           titreInitial={modale.annonce.titre}
           contenuInitial={modale.annonce.contenu}
+          stars={stars}
           onClose={fermer}
-          onSubmit={(t, c) => modifierAnnonce(modale.annonce.id, t, c)}
+          onSubmit={(t, c, m) => modifierAnnonce(modale.annonce.id, t, c, m)}
         />
       )}
       {modale?.type === "delete" && (
@@ -118,20 +130,28 @@ function EditeurAnnonce({
   mode,
   titreInitial = "",
   contenuInitial = "",
+  stars,
   onClose,
   onSubmit,
 }: {
   mode: "new" | "edit";
   titreInitial?: string;
   contenuInitial?: string;
+  stars: StarMentionnable[];
   onClose: () => void;
   onSubmit: (
     titre: string,
     contenu: string,
+    mentionIds: string[],
   ) => Promise<{ ok: true } | { ok: false; erreur: string }>;
 }) {
   const [titre, setTitre] = useState(titreInitial);
   const [contenu, setContenu] = useState(contenuInitial);
+  // Stars choisis dans la liste (à la modification : ceux déjà mentionnés).
+  const [mentionIds, setMentionIds] = useState<string[]>(() => {
+    const noms = new Set(nomsMentionnes(contenuInitial));
+    return stars.filter((s) => noms.has(s.nom)).map((s) => s.id);
+  });
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
 
@@ -143,7 +163,9 @@ function EditeurAnnonce({
     }
     setEnCours(true);
     setErreur(null);
-    const res = await onSubmit(titre, contenu);
+    const presents = new Set(nomsMentionnes(contenu));
+    const ids = mentionIds.filter((id) => presents.has(stars.find((s) => s.id === id)?.nom ?? ""));
+    const res = await onSubmit(titre, contenu, ids);
     setEnCours(false);
     if (res.ok) onClose();
     else setErreur(res.erreur);
@@ -168,11 +190,13 @@ function EditeurAnnonce({
           />
         </Field>
         <Field label="Contenu" htmlFor="a-contenu">
-          <Textarea
+          <ZoneMentions
             id="a-contenu"
             rows={5}
             value={contenu}
-            onChange={(e) => setContenu(e.target.value)}
+            onChange={setContenu}
+            stars={stars}
+            onMention={(id) => setMentionIds((l) => (l.includes(id) ? l : [...l, id]))}
             placeholder="Rédigez le contenu de l'annonce"
             maxLength={5000}
           />
