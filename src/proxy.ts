@@ -1,5 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
+import {
+  COOKIE_DERNIER_ESPACE,
+  OPTIONS_COOKIE_DERNIER_ESPACE,
+  destinationAccueil,
+  espaceDuChemin,
+} from "@/lib/dernier-espace";
 
 /** Préfixes accessibles sans être connecté. */
 const PUBLIC_PREFIXES = [
@@ -47,10 +53,18 @@ export async function proxy(request: NextRequest) {
 
   // Déjà connecté : la page d'accueil (« Se connecter ») n'a pas lieu d'être. C'est aussi la première
   // page des applications ; sans cela, on s'y croirait déconnecté à chaque ouverture.
+  // Elle va droit à son dernier espace (voir src/lib/dernier-espace.ts), sinon à /apres-login.
+  const dernierEspace = request.cookies.get(COOKIE_DERNIER_ESPACE)?.value;
   if (user && request.nextUrl.pathname === "/") {
-    const redirect = NextResponse.redirect(new URL("/apres-login", request.url));
+    const cible = destinationAccueil(dernierEspace);
+    const redirect = NextResponse.redirect(new URL(cible, request.url));
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
     return redirect;
+  }
+
+  const espace = user ? espaceDuChemin(request.nextUrl.pathname) : null;
+  if (espace && espace !== dernierEspace) {
+    response.cookies.set(COOKIE_DERNIER_ESPACE, espace, OPTIONS_COOKIE_DERNIER_ESPACE);
   }
 
   return response;
