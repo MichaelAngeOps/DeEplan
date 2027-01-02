@@ -81,7 +81,7 @@ export function EnteteMobile({
             type="button"
             aria-label="Fermer le menu"
             onClick={fermer}
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 bg-black/40 dark:bg-black/60"
           />
           <div
             role="dialog"

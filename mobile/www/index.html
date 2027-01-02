@@ -28,6 +28,16 @@
       background: #1668e3; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
     }
     button:disabled { opacity: .6; cursor: default; }
+    /* Mode sombre : suit le réglage du téléphone ou de l'ordinateur. */
+    @media (prefers-color-scheme: dark) {
+      :root { color-scheme: dark; }
+      body { background: #0e0e10; color: #f5f5f7; }
+      .carte { background: #1c1c1e; border-color: #333336; }
+      .icone { background: rgba(47, 127, 245, .16); }
+      p { color: #d4d4d8; }
+      .etat { color: #8e8e93; }
+      button { background: #2f7ff5; }
+    }
   </style>
 </head>
 <body>

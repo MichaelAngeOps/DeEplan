@@ -16,6 +16,8 @@ interface PontMobile {
       minimizeApp(): Promise<void>;
     };
     Browser: { open(o: { url: string }): Promise<void>; close(): Promise<void> };
+    /** Inclus dans Capacitor : couleur de l'heure et de la batterie en haut de l'écran. */
+    SystemBars?: { setStyle(o: { style: "LIGHT" | "DARK" }): Promise<void> };
     Share: {
       share(o: {
         title?: string;

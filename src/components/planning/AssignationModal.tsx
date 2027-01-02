@@ -236,7 +236,7 @@ export function AssignationModal({
       )}
 
       {confirmDimanche && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4 dark:bg-black/60">
           <div className="w-[340px] rounded-lg bg-canvas p-[22px] shadow-[0_12px_40px_rgba(0,0,0,0.2)]">
             <div className="mb-2 flex items-center gap-2">
               <AlertTriangle size={18} className="text-warning" />

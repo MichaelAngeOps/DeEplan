@@ -4,9 +4,17 @@ import type { Config } from "tailwindcss";
  * Miroir Tailwind du design system OBSCURA.
  * Source de vérité : maquette/colors_and_type.css (reprise dans
  * src/app/globals.css). Toute modification de token doit être répercutée
- * dans les DEUX fichiers.
+ * dans les DEUX fichiers. Les valeurs du mode sombre sont dans globals.css (html.dark).
  */
+/**
+ * Couleur lue dans globals.css (canaux R G B) : la valeur change avec le mode sombre, et
+ * les opacités de Tailwind (`bg-accent/10`) continuent de marcher.
+ */
+const jeton = (nom: string) => `rgb(var(--c-${nom}) / <alpha-value>)`;
+
 const config: Config = {
+  // Mode sombre : classe « dark » sur <html>, posée selon le choix de Mon compte.
+  darkMode: "class",
   content: [
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -18,45 +26,46 @@ const config: Config = {
       transparent: "transparent",
       current: "currentColor",
       inherit: "inherit",
+      // Blanc et noir restent fixes dans les deux modes (texte sur l'accent, voiles).
       white: "#ffffff",
       black: "#000000",
 
       accent: {
-        DEFAULT: "#1668e3",
-        focus: "#2a78f0",
-        "on-dark": "#4d9bff",
+        DEFAULT: jeton("accent"),
+        focus: jeton("accent-focus"),
+        "on-dark": jeton("accent-on-dark"),
       },
 
       ink: {
-        DEFAULT: "#18181a",
-        80: "#313134",
-        48: "#7b7b80",
+        DEFAULT: jeton("ink"),
+        80: jeton("ink-80"),
+        48: jeton("ink-48"),
       },
 
-      canvas: "#ffffff",
-      parchment: "#f5f5f7",
-      pearl: "#fafafc",
+      canvas: jeton("canvas"),
+      parchment: jeton("parchment"),
+      pearl: jeton("pearl"),
 
       tile: {
-        1: "#1f1f21",
-        2: "#242427",
-        3: "#1b1b1d",
+        1: jeton("tile-1"),
+        2: jeton("tile-2"),
+        3: jeton("tile-3"),
       },
 
       "on-dark": {
-        DEFAULT: "#ffffff",
-        muted: "#c9c9ce",
+        DEFAULT: jeton("on-dark"),
+        muted: jeton("on-dark-muted"),
       },
 
-      hairline: "#e2e2e6",
-      "divider-soft": "rgba(0, 0, 0, 0.06)",
-      "chip-translucent": "rgba(210, 210, 215, 0.64)",
+      hairline: jeton("hairline"),
+      "divider-soft": "var(--divider-soft)",
+      "chip-translucent": "var(--chip-translucent)",
 
       // Couleurs de statut — utilisées en dur dans la maquette (hors
       // colors_and_type.css), rapatriées ici comme tokens.
-      success: "#2e7d32", // "A servi", disponible
-      danger: "#c0392b", // "N'a pas servi", indisponible, actions destructrices
-      warning: "#b7791f", // "À confirmer"
+      success: jeton("success"), // "A servi", disponible
+      danger: jeton("danger"), // "N'a pas servi", indisponible, actions destructrices
+      warning: jeton("warning"), // "À confirmer"
     },
 
     borderRadius: {

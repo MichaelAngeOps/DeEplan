@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { AppMobile } from "@/components/layout/AppMobile";
+import { SCRIPT_APPARENCE } from "@/lib/apparence";
 import "./globals.css";
 
 const inter = Inter({
@@ -31,7 +32,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={inter.variable}>
+    // suppressHydrationWarning : le script ci-dessous ajoute la classe « dark » avant React.
+    <html lang="fr" className={inter.variable} suppressHydrationWarning>
+      <head>
+        {/* Mode sombre appliqué avant le premier affichage : pas de flash blanc. */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_APPARENCE }} />
+      </head>
       <body>
         <AppMobile />
         {children}

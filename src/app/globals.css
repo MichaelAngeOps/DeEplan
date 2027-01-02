@@ -13,34 +13,52 @@
   /* ----------------------------------------------------------------------
      COLOR — RAW PALETTE
      ---------------------------------------------------------------------- */
-  --accent:            #1668e3;   /* Obscura Blue — links, primary CTAs */
-  --accent-focus:      #2a78f0;   /* brighter sibling, keyboard focus ring  */
-  --accent-on-dark:    #4d9bff;   /* lighter accent for use on dark tiles   */
+  --c-accent:        22 104 227;   /* Obscura Blue — links, primary CTAs */
+  --accent: rgb(var(--c-accent));
+  --c-accent-focus:  42 120 240;   /* brighter sibling, keyboard focus ring  */
+  --accent-focus: rgb(var(--c-accent-focus));
+  --c-accent-on-dark: 77 155 255;   /* lighter accent for use on dark tiles   */
+  --accent-on-dark: rgb(var(--c-accent-on-dark));
 
-  --ink:               #18181a;   /* headlines, body, dark utility fills    */
-  --ink-80:            #313134;   /* body on near-white button surfaces     */
-  --ink-48:            #7b7b80;   /* disabled text, fine print              */
+  --c-ink:           24 24 26;   /* headlines, body, dark utility fills    */
+  --ink: rgb(var(--c-ink));
+  --c-ink-80:        49 49 52;   /* body on near-white button surfaces     */
+  --ink-80: rgb(var(--c-ink-80));
+  --c-ink-48:        123 123 128;   /* disabled text, fine print              */
+  --ink-48: rgb(var(--c-ink-48));
 
-  --canvas:            #ffffff;   /* dominant canvas                        */
-  --parchment:         #f5f5f7;   /* signature off-white; alternating tile  */
-  --pearl:             #fafafc;   /* ghost-button fill (reads on parchment) */
+  --c-canvas:        255 255 255;   /* dominant canvas                        */
+  --canvas: rgb(var(--c-canvas));
+  --c-parchment:     245 245 247;   /* signature off-white; alternating tile  */
+  --parchment: rgb(var(--c-parchment));
+  --c-pearl:         250 250 252;   /* ghost-button fill (reads on parchment) */
+  --pearl: rgb(var(--c-pearl));
 
-  --tile-1:            #1f1f21;   /* primary dark tile                      */
-  --tile-2:            #242427;   /* micro-step lighter                     */
-  --tile-3:            #1b1b1d;   /* micro-step darker; player frames       */
+  --c-tile-1:        31 31 33;   /* primary dark tile                      */
+  --tile-1: rgb(var(--c-tile-1));
+  --c-tile-2:        36 36 39;   /* micro-step lighter                     */
+  --tile-2: rgb(var(--c-tile-2));
+  --c-tile-3:        27 27 29;   /* micro-step darker; player frames       */
+  --tile-3: rgb(var(--c-tile-3));
   --black:             #000000;   /* true void — global nav, video bg       */
 
-  --on-dark:           #ffffff;
-  --on-dark-muted:     #c9c9ce;
+  --c-on-dark:       255 255 255;
+  --on-dark: rgb(var(--c-on-dark));
+  --c-on-dark-muted: 201 201 206;
+  --on-dark-muted: rgb(var(--c-on-dark-muted));
 
   --divider-soft:      rgba(0, 0, 0, 0.06);  /* ring-shadow border on ghost btns */
-  --hairline:          #e2e2e6;              /* 1px card / chip border           */
+  --c-hairline:      226 226 230;              /* 1px card / chip border           */
+  --hairline: rgb(var(--c-hairline));
   --chip-translucent:  rgba(210, 210, 215, 0.64); /* control chip over photos    */
 
   /* Couleurs de statut (utilisées en dur dans la maquette, hors design system) */
-  --success:           #2e7d32;   /* "A servi", disponible                       */
-  --danger:            #c0392b;   /* "N'a pas servi", indisponible, destructif   */
-  --warning:           #b7791f;   /* "À confirmer"                               */
+  --c-success:       46 125 50;   /* "A servi", disponible                       */
+  --success: rgb(var(--c-success));
+  --c-danger:        192 57 43;   /* "N'a pas servi", indisponible, destructif   */
+  --danger: rgb(var(--c-danger));
+  --c-warning:       183 121 31;   /* "À confirmer"                               */
+  --warning: rgb(var(--c-warning));
 
   /* ----------------------------------------------------------------------
      COLOR — SEMANTIC ALIASES (prefer these in product code)
@@ -124,6 +142,45 @@
   /* Layout maxima */
   --container-text: 980px;
   --container-grid: 1440px;
+}
+
+/* ==========================================================================
+   MODE SOMBRE — mêmes jetons, autres valeurs. La classe « dark » est posée sur
+   <html> avant l'affichage (script de src/app/layout.tsx, choix dans Mon compte).
+   Les couleurs de statut et l'accent sont éclaircis pour rester lisibles sur fond
+   sombre (contraste ≥ 4,4:1 sur les cartes).
+   ========================================================================== */
+html.dark {
+  color-scheme: dark;
+
+  --c-accent:          47 127 245;   /* #2f7ff5 */
+  --c-accent-focus:    77 155 255;   /* #4d9bff */
+  --c-accent-on-dark:  77 155 255;
+
+  --c-ink:             245 245 247;  /* #f5f5f7 : texte principal */
+  --c-ink-80:          212 212 216;  /* #d4d4d8 */
+  --c-ink-48:          142 142 147;  /* #8e8e93 : texte discret   */
+
+  --c-canvas:          28 28 30;     /* #1c1c1e : cartes          */
+  --c-parchment:       14 14 16;     /* #0e0e10 : fond des pages  */
+  --c-pearl:           44 44 46;     /* #2c2c2e : boutons gris    */
+
+  --c-tile-1:          22 22 24;     /* #161618 : barre de côté   */
+  --c-tile-2:          29 29 32;
+  --c-tile-3:          18 18 20;
+
+  --c-hairline:        51 51 54;     /* #333336 : bordures        */
+  --divider-soft:      rgba(255, 255, 255, 0.08);
+  --chip-translucent:  rgba(58, 58, 60, 0.64);
+
+  --c-success:         48 164 108;   /* #30a46c */
+  --c-danger:          239 91 85;    /* #ef5b55 */
+  --c-warning:         227 164 58;   /* #e3a43a */
+
+  --shadow-product:    3px 5px 30px 0 rgba(0, 0, 0, 0.6);
+}
+html:not(.dark) {
+  color-scheme: light;
 }
 
 /* ==========================================================================

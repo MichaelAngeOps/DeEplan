@@ -2,7 +2,7 @@
 // Charge l'app web déployée ; ne duplique aucun code applicatif.
 // Finitions : écran hors connexion, mises à jour automatiques, notifications du
 // système, une seule fenêtre, taille et position mémorisées.
-const { app, BrowserWindow, dialog, ipcMain, Menu, Notification, screen, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, Notification, screen, shell } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { autoUpdater } = require("electron-updater");
@@ -91,7 +91,8 @@ function creerFenetre() {
     minWidth: 940,
     minHeight: 600,
     title: "DeEplan",
-    backgroundColor: "#f5f5f7",
+    // Fond avant l'affichage de la page : sombre si l'ordinateur est en mode sombre (pas de flash blanc).
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#0e0e10" : "#f5f5f7",
     autoHideMenuBar: true,
     show: false,
     webPreferences: {

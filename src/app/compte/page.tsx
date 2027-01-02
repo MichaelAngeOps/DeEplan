@@ -6,6 +6,7 @@ import { SuppressionCompte } from "@/components/compte/SuppressionCompte";
 import { Banner } from "@/components/ui";
 import { getAcces, getUser, getUtilisateur, routePardefaut } from "@/lib/auth";
 import { messageResponsable } from "@/lib/compte-shared";
+import { ChoixApparence } from "@/components/compte/ChoixApparence";
 import { CHEMIN_CONDITIONS } from "@/lib/conditions";
 import { CHEMIN_CONFIDENTIALITE, CONFIDENTIALITE } from "@/lib/confidentialite";
 import { journaliserErreur } from "@/lib/journal";
@@ -67,6 +68,8 @@ export default async function ComptePage() {
             <dd className="break-all text-ink">{email}</dd>
           </dl>
         </section>
+
+        <ChoixApparence />
 
         <section className="rounded-lg border border-hairline bg-canvas p-5">
           <h2 className="text-caption-strong text-ink">Confidentialité et conditions</h2>
