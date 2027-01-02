@@ -1,44 +1,44 @@
 import type { SVGProps } from "react";
 
 /**
- * Logo de l'application (repris de maquette/mark.svg & logo-on-dark.svg).
- * Le tracé utilise `currentColor` → contrôlable via la classe `text-*`.
+ * Logo officiel de DeEplan : trois carrés arrondis empilés, bleu accent
+ * (source : public/brand/mark.svg, fourni par l'ingénieur principal le 2026-12-31).
+ * Le symbole garde ses couleurs ; seul le texte du wordmark hérite de `currentColor`.
  *
- * Le wordmark porte « DeEplan » (décision produit #1, 2026-08-28 — la maquette
- * affichait « Obscura », nom générique du design system).
+ * Le nom s'écrit « DeEplan », avec une majuscule (décision du 2027-01-01).
  */
 
 type MarkProps = SVGProps<SVGSVGElement> & { title?: string };
 
-/** Symbole seul (ouverture / aperture). */
+/** Les trois carrés, dans un repère de 1706 × 1706. */
+function Carres() {
+  return (
+    <g fill="#1668e3">
+      <rect x="512" y="0" width="1194" height="1194" rx="340" fillOpacity={0.28} />
+      <rect x="256" y="256" width="1194" height="1194" rx="340" fillOpacity={0.6} />
+      <rect x="0" y="512" width="1194" height="1194" rx="340" />
+    </g>
+  );
+}
+
+/** Symbole seul. */
 export function LogoMark({ title = "DeEplan", ...props }: MarkProps) {
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox="0 0 1706 1706"
       width={36}
       height={36}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
       role="img"
       aria-label={title}
       xmlns="http://www.w3.org/2000/svg"
       {...props}
     >
-      <circle cx="12" cy="12" r="10" />
-      <path d="m14.31 8 5.74 9.94" />
-      <path d="M9.69 8h11.48" />
-      <path d="m7.38 12 5.74-9.94" />
-      <path d="M9.69 16 3.95 6.06" />
-      <path d="M14.31 16H2.83" />
-      <path d="m16.62 12-5.74 9.94" />
+      <Carres />
     </svg>
   );
 }
 
-/** Symbole + wordmark, pensé pour les fonds sombres (couleur héritée). */
+/** Symbole + nom « DeEplan » (le texte prend la couleur héritée). */
 export function LogoWordmark({ title = "DeEplan", ...props }: MarkProps) {
   return (
     <svg
@@ -51,27 +51,15 @@ export function LogoWordmark({ title = "DeEplan", ...props }: MarkProps) {
       xmlns="http://www.w3.org/2000/svg"
       {...props}
     >
-      <g
-        transform="translate(2,4) scale(1.1667)"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <circle cx="12" cy="12" r="10" />
-        <path d="m14.31 8 5.74 9.94" />
-        <path d="M9.69 8h11.48" />
-        <path d="m7.38 12 5.74-9.94" />
-        <path d="M9.69 16 3.95 6.06" />
-        <path d="M14.31 16H2.83" />
-        <path d="m16.62 12-5.74 9.94" />
+      <g transform="translate(2,4) scale(0.016413)">
+        <Carres />
       </g>
       <text
-        x="44"
-        y="25"
+        x="40"
+        y="26"
         fontFamily="var(--font-inter), system-ui, sans-serif"
-        fontSize="22"
-        fontWeight="600"
+        fontSize="23"
+        fontWeight="700"
         letterSpacing="-0.6"
         fill="currentColor"
       >
