@@ -32,11 +32,15 @@ const premierPlan = () => adb("shell", "dumpsys", "activity", "activities").matc
 
 /** Exécute du JavaScript dans la page de l'app (protocole de débogage de la WebView). */
 async function dansPage(expression) {
-  const socket = adb("shell", "cat", "/proc/net/unix").match(/webview_devtools_remote_\d+/g)?.at(-1);
-  if (!socket) throw new Error("WebView introuvable");
+  // La WebView de l'app, et pas celle d'une autre app du téléphone : son nom porte le numéro du processus.
+  const pid = adb("shell", "pidof", APP).trim().split(/\s+/)[0];
+  if (!pid) throw new Error("app non lancée");
+  const socket = `webview_devtools_remote_${pid}`;
+  if (!adb("shell", "cat", "/proc/net/unix").includes(`@${socket}`)) throw new Error("WebView introuvable");
   adb("forward", "tcp:9333", `localabstract:${socket}`);
   const pages = await (await fetch("http://localhost:9333/json")).json();
-  const page = pages.find((p) => p.type === "page");
+  const page = pages.find((p) => p.type === "page" && p.webSocketDebuggerUrl);
+  if (!page) throw new Error("page pas encore prête");
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   try {
     await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = () => ko(new Error("débogage")); });
@@ -105,7 +109,9 @@ try {
   }
   adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE", "-d", `com.deeplan.app://auth/callback?code=${supabase.etat.dernierCode}`);
   await attendre("calendrier", () => dansPage(`location.pathname === "/star/calendrier" && document.body.innerText.includes("Porte")`));
-  verifier("retour dans l'app, connecté", premierPlan().includes(`${APP}/`), premierPlan());
+  // Le navigateur se referme en une animation : laisser au téléphone le temps de remettre l'app devant.
+  const devant = await attendre("app devant", () => premierPlan().includes(`${APP}/`), 10000).catch(() => false);
+  verifier("retour dans l'app, connecté", devant, premierPlan());
   await pause(1500); capture("3-calendrier");
   const marges = await dansPage(`JSON.stringify({ largeur: innerWidth, hauteur: innerHeight, debord: document.documentElement.scrollWidth - innerWidth })`);
   verifier("pas de débordement", JSON.parse(marges).debord <= 1, marges);
