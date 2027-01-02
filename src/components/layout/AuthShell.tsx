@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/Logo";
+import { CHEMIN_CONDITIONS } from "@/lib/conditions";
 import { CHEMIN_CONFIDENTIALITE } from "@/lib/confidentialite";
 
 export interface AuthShellProps {
@@ -34,12 +35,15 @@ export function AuthShell({ heading, subheading, children }: AuthShellProps) {
         </div>
         {children}
       </div>
-      <Link
-        href={CHEMIN_CONFIDENTIALITE}
-        className="mt-5 text-fine text-ink-48 hover:text-ink"
-      >
-        Politique de confidentialité
-      </Link>
+<nav className="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-fine text-ink-48" aria-label="Informations légales">
+        <Link href={CHEMIN_CONDITIONS} className="hover:text-ink">
+          Conditions d&apos;utilisation
+        </Link>
+        <span aria-hidden="true">·</span>
+        <Link href={CHEMIN_CONFIDENTIALITE} className="hover:text-ink">
+          Politique de confidentialité
+        </Link>
+      </nav>
     </div>
   );
 }

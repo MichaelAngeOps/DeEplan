@@ -6,6 +6,7 @@ import { SuppressionCompte } from "@/components/compte/SuppressionCompte";
 import { Banner } from "@/components/ui";
 import { getAcces, getUser, getUtilisateur, routePardefaut } from "@/lib/auth";
 import { messageResponsable } from "@/lib/compte-shared";
+import { CHEMIN_CONDITIONS } from "@/lib/conditions";
 import { CHEMIN_CONFIDENTIALITE, CONFIDENTIALITE } from "@/lib/confidentialite";
 import { journaliserErreur } from "@/lib/journal";
 import { createClient } from "@/lib/supabase/server";
@@ -68,7 +69,7 @@ export default async function ComptePage() {
         </section>
 
         <section className="rounded-lg border border-hairline bg-canvas p-5">
-          <h2 className="text-caption-strong text-ink">Confidentialité</h2>
+          <h2 className="text-caption-strong text-ink">Confidentialité et conditions</h2>
           <p className="mt-3 text-caption text-ink-80">
             Ce que DeEplan recueille, qui y a accès et vos droits sont expliqués dans la{" "}
             <Link href={CHEMIN_CONFIDENTIALITE} className="font-semibold text-accent">
@@ -78,6 +79,13 @@ export default async function ComptePage() {
             <a href={`mailto:${CONFIDENTIALITE.email}`} className="break-all font-semibold text-accent">
               {CONFIDENTIALITE.email}
             </a>
+            .
+          </p>
+          <p className="mt-2 text-caption text-ink-80">
+            Les règles d&apos;utilisation du service sont dans les{" "}
+            <Link href={CHEMIN_CONDITIONS} className="font-semibold text-accent">
+              conditions d&apos;utilisation
+            </Link>
             .
           </p>
         </section>

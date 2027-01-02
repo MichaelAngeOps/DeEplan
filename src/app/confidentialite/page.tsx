@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { LogoMark } from "@/components/Logo";
 import { CONFIDENTIALITE as C } from "@/lib/confidentialite";
-import { LienRetour } from "./LienRetour";
+import { LienRetour } from "@/components/legal/LienRetour";
+import { SectionLegale as Section } from "@/components/legal/SectionLegale";
 
 export const metadata: Metadata = {
   title: "Politique de confidentialité — DeEplan",
@@ -241,16 +242,5 @@ export default function ConfidentialitePage() {
         </Section>
       </main>
     </div>
-  );
-}
-
-function Section({ titre, children }: { titre: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-lg border border-hairline bg-canvas p-5">
-      <h2 className="text-caption-strong text-ink">{titre}</h2>
-      <div className="mt-3 flex flex-col gap-3 text-caption leading-relaxed text-ink-80 [&_p]:text-caption [&_p]:leading-relaxed [&_li]:pl-0.5 [&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-5">
-        {children}
-      </div>
-    </section>
   );
 }
